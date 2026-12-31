@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from './auth-context';
 import { isSuperAdminUser } from './rbac';
+import { supabase } from './supabase';
 
 export const GOPURAM_EXPLORER_KEY = 'vdonations_feature_show_gopuram_explorer';
 export const LEADERBOARD_KEY = 'vdonations_feature_show_leaderboard';
@@ -10,72 +11,144 @@ export const AARTI_THALI_KEY = 'vdonations_feature_show_aarti_thali';
 export const DARSHAN_PORTAL_KEY = 'vdonations_feature_show_darshan_portal';
 export const FEATURE_FLAGS_EVENT = 'vdonations_feature_flags_updated';
 
-export function getGopuramExplorerVisibility(): boolean {
+export type PlatformFeatureFlags = {
+  showGopuramExplorer: boolean;
+  showLeaderboard: boolean;
+  showAartiThali: boolean;
+  showDarshanPortal: boolean;
+};
+
+type FlagColumn =
+  | 'show_gopuram_explorer'
+  | 'show_leaderboard'
+  | 'show_aarti_thali'
+  | 'show_darshan_portal';
+
+const KEY_BY_COLUMN: Record<FlagColumn, string> = {
+  show_gopuram_explorer: GOPURAM_EXPLORER_KEY,
+  show_leaderboard: LEADERBOARD_KEY,
+  show_aarti_thali: AARTI_THALI_KEY,
+  show_darshan_portal: DARSHAN_PORTAL_KEY,
+};
+
+const DETAIL_BY_COLUMN: Record<FlagColumn, keyof PlatformFeatureFlags> = {
+  show_gopuram_explorer: 'showGopuramExplorer',
+  show_leaderboard: 'showLeaderboard',
+  show_aarti_thali: 'showAartiThali',
+  show_darshan_portal: 'showDarshanPortal',
+};
+
+function readLocalFlag(key: string): boolean {
   if (typeof window === 'undefined') return true;
-  const stored = localStorage.getItem(GOPURAM_EXPLORER_KEY);
-  if (stored === null) return true; // Default to visible
+  const stored = localStorage.getItem(key);
+  if (stored === null) return true; // Default visible
   return stored === 'true';
 }
 
-export function setGopuramExplorerVisibility(visible: boolean): void {
+function writeLocalFlag(key: string, visible: boolean, detailKey: keyof PlatformFeatureFlags): void {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(GOPURAM_EXPLORER_KEY, visible ? 'true' : 'false');
+  localStorage.setItem(key, visible ? 'true' : 'false');
   window.dispatchEvent(
     new CustomEvent(FEATURE_FLAGS_EVENT, {
-      detail: { showGopuramExplorer: visible },
+      detail: { [detailKey]: visible },
     })
   );
+}
+
+// One-time shared fetch + Realtime sync against Supabase public.platform_settings
+let remoteSyncInitialized = false;
+
+function initRemoteFeatureFlagsSync(): void {
+  if (typeof window === 'undefined' || remoteSyncInitialized) return;
+  remoteSyncInitialized = true;
+
+  const applyRow = (row: Partial<Record<FlagColumn, boolean>> | null | undefined) => {
+    if (!row) return;
+    (Object.keys(KEY_BY_COLUMN) as FlagColumn[]).forEach((col) => {
+      if (typeof row[col] === 'boolean') {
+        writeLocalFlag(KEY_BY_COLUMN[col], row[col] as boolean, DETAIL_BY_COLUMN[col]);
+      }
+    });
+  };
+
+  // Initial pull from Supabase (gracefully ignored if migration not yet applied)
+  Promise.resolve(
+    supabase
+      .from('platform_settings')
+      .select('show_gopuram_explorer, show_leaderboard, show_aarti_thali, show_darshan_portal')
+      .eq('id', 1)
+      .maybeSingle()
+  )
+    .then(({ data, error }) => {
+      if (!error && data) {
+        applyRow(data);
+      }
+    })
+    .catch(() => {
+      // Migration not applied yet — stay on localStorage fallback
+    });
+
+  // Subscribe to realtime updates when Super Admin flips a toggle
+  try {
+    supabase
+      .channel('platform_settings_sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'platform_settings', filter: 'id=eq.1' },
+        (payload: any) => {
+          applyRow(payload?.new);
+        }
+      )
+      .subscribe();
+  } catch {
+    // Ignore if realtime unavailable
+  }
+}
+
+async function persistRemoteFlag(column: FlagColumn, visible: boolean): Promise<void> {
+  try {
+    const { error } = await supabase
+      .from('platform_settings')
+      .update({ [column]: visible })
+      .eq('id', 1);
+    if (error) {
+      console.warn(`[platform_settings] Could not sync ${column}:`, error.message);
+    }
+  } catch {
+    // Offline / migration pending — localStorage state remains active
+  }
+}
+
+export function getGopuramExplorerVisibility(): boolean {
+  return readLocalFlag(GOPURAM_EXPLORER_KEY);
+}
+export function setGopuramExplorerVisibility(visible: boolean): void {
+  writeLocalFlag(GOPURAM_EXPLORER_KEY, visible, 'showGopuramExplorer');
+  void persistRemoteFlag('show_gopuram_explorer', visible);
 }
 
 export function getLeaderboardVisibility(): boolean {
-  if (typeof window === 'undefined') return true;
-  const stored = localStorage.getItem(LEADERBOARD_KEY);
-  if (stored === null) return true; // Default to visible
-  return stored === 'true';
+  return readLocalFlag(LEADERBOARD_KEY);
 }
-
 export function setLeaderboardVisibility(visible: boolean): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(LEADERBOARD_KEY, visible ? 'true' : 'false');
-  window.dispatchEvent(
-    new CustomEvent(FEATURE_FLAGS_EVENT, {
-      detail: { showLeaderboard: visible },
-    })
-  );
+  writeLocalFlag(LEADERBOARD_KEY, visible, 'showLeaderboard');
+  void persistRemoteFlag('show_leaderboard', visible);
 }
 
 export function getAartiThaliVisibility(): boolean {
-  if (typeof window === 'undefined') return true;
-  const stored = localStorage.getItem(AARTI_THALI_KEY);
-  if (stored === null) return true; // Default to visible
-  return stored === 'true';
+  return readLocalFlag(AARTI_THALI_KEY);
 }
-
 export function setAartiThaliVisibility(visible: boolean): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(AARTI_THALI_KEY, visible ? 'true' : 'false');
-  window.dispatchEvent(
-    new CustomEvent(FEATURE_FLAGS_EVENT, {
-      detail: { showAartiThali: visible },
-    })
-  );
+  writeLocalFlag(AARTI_THALI_KEY, visible, 'showAartiThali');
+  void persistRemoteFlag('show_aarti_thali', visible);
 }
 
 export function getDarshanPortalVisibility(): boolean {
-  if (typeof window === 'undefined') return true;
-  const stored = localStorage.getItem(DARSHAN_PORTAL_KEY);
-  if (stored === null) return true; // Default to visible
-  return stored === 'true';
+  return readLocalFlag(DARSHAN_PORTAL_KEY);
 }
-
 export function setDarshanPortalVisibility(visible: boolean): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(DARSHAN_PORTAL_KEY, visible ? 'true' : 'false');
-  window.dispatchEvent(
-    new CustomEvent(FEATURE_FLAGS_EVENT, {
-      detail: { showDarshanPortal: visible },
-    })
-  );
+  writeLocalFlag(DARSHAN_PORTAL_KEY, visible, 'showDarshanPortal');
+  void persistRemoteFlag('show_darshan_portal', visible);
 }
 
 export function checkIsSuperAdmin(user?: any, activeRole?: string): boolean {
@@ -98,20 +171,25 @@ export function checkIsSuperAdmin(user?: any, activeRole?: string): boolean {
   return false;
 }
 
-export function useGopuramExplorerVisibility() {
+function useSyncedFlag(
+  detailKey: keyof PlatformFeatureFlags,
+  getter: () => boolean,
+  setter: (visible: boolean) => void
+) {
   const { user, activeRole } = useAuth();
-  const [isVisible, setIsVisibleState] = useState<boolean>(() => getGopuramExplorerVisibility());
+  const [isVisible, setIsVisibleState] = useState<boolean>(() => getter());
   const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(() => checkIsSuperAdmin(user, activeRole));
 
   useEffect(() => {
-    setIsVisibleState(getGopuramExplorerVisibility());
+    initRemoteFeatureFlagsSync();
+    setIsVisibleState(getter());
     setIsSuperAdmin(checkIsSuperAdmin(user, activeRole));
 
     const handleUpdate = (e: any) => {
-      if (e.detail?.showGopuramExplorer !== undefined) {
-        setIsVisibleState(e.detail.showGopuramExplorer);
+      if (e.detail?.[detailKey] !== undefined) {
+        setIsVisibleState(e.detail[detailKey]);
       } else {
-        setIsVisibleState(getGopuramExplorerVisibility());
+        setIsVisibleState(getter());
       }
     };
 
@@ -122,10 +200,10 @@ export function useGopuramExplorerVisibility() {
       window.removeEventListener(FEATURE_FLAGS_EVENT, handleUpdate);
       window.removeEventListener('storage', handleUpdate);
     };
-  }, [user, activeRole]);
+  }, [user, activeRole, detailKey, getter]);
 
   const setVisibility = (visible: boolean) => {
-    setGopuramExplorerVisibility(visible);
+    setter(visible);
     setIsVisibleState(visible);
   };
 
@@ -134,118 +212,20 @@ export function useGopuramExplorerVisibility() {
     isSuperAdmin,
     setVisibility,
   };
+}
+
+export function useGopuramExplorerVisibility() {
+  return useSyncedFlag('showGopuramExplorer', getGopuramExplorerVisibility, setGopuramExplorerVisibility);
 }
 
 export function useLeaderboardVisibility() {
-  const { user, activeRole } = useAuth();
-  const [isVisible, setIsVisibleState] = useState<boolean>(() => getLeaderboardVisibility());
-  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(() => checkIsSuperAdmin(user, activeRole));
-
-  useEffect(() => {
-    setIsVisibleState(getLeaderboardVisibility());
-    setIsSuperAdmin(checkIsSuperAdmin(user, activeRole));
-
-    const handleUpdate = (e: any) => {
-      if (e.detail?.showLeaderboard !== undefined) {
-        setIsVisibleState(e.detail.showLeaderboard);
-      } else {
-        setIsVisibleState(getLeaderboardVisibility());
-      }
-    };
-
-    window.addEventListener(FEATURE_FLAGS_EVENT, handleUpdate);
-    window.addEventListener('storage', handleUpdate);
-
-    return () => {
-      window.removeEventListener(FEATURE_FLAGS_EVENT, handleUpdate);
-      window.removeEventListener('storage', handleUpdate);
-    };
-  }, [user, activeRole]);
-
-  const setVisibility = (visible: boolean) => {
-    setLeaderboardVisibility(visible);
-    setIsVisibleState(visible);
-  };
-
-  return {
-    isVisible,
-    isSuperAdmin,
-    setVisibility,
-  };
+  return useSyncedFlag('showLeaderboard', getLeaderboardVisibility, setLeaderboardVisibility);
 }
 
 export function useAartiThaliVisibility() {
-  const { user, activeRole } = useAuth();
-  const [isVisible, setIsVisibleState] = useState<boolean>(() => getAartiThaliVisibility());
-  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(() => checkIsSuperAdmin(user, activeRole));
-
-  useEffect(() => {
-    setIsVisibleState(getAartiThaliVisibility());
-    setIsSuperAdmin(checkIsSuperAdmin(user, activeRole));
-
-    const handleUpdate = (e: any) => {
-      if (e.detail?.showAartiThali !== undefined) {
-        setIsVisibleState(e.detail.showAartiThali);
-      } else {
-        setIsVisibleState(getAartiThaliVisibility());
-      }
-    };
-
-    window.addEventListener(FEATURE_FLAGS_EVENT, handleUpdate);
-    window.addEventListener('storage', handleUpdate);
-
-    return () => {
-      window.removeEventListener(FEATURE_FLAGS_EVENT, handleUpdate);
-      window.removeEventListener('storage', handleUpdate);
-    };
-  }, [user, activeRole]);
-
-  const setVisibility = (visible: boolean) => {
-    setAartiThaliVisibility(visible);
-    setIsVisibleState(visible);
-  };
-
-  return {
-    isVisible,
-    isSuperAdmin,
-    setVisibility,
-  };
+  return useSyncedFlag('showAartiThali', getAartiThaliVisibility, setAartiThaliVisibility);
 }
 
 export function useDarshanPortalVisibility() {
-  const { user, activeRole } = useAuth();
-  const [isVisible, setIsVisibleState] = useState<boolean>(() => getDarshanPortalVisibility());
-  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(() => checkIsSuperAdmin(user, activeRole));
-
-  useEffect(() => {
-    setIsVisibleState(getDarshanPortalVisibility());
-    setIsSuperAdmin(checkIsSuperAdmin(user, activeRole));
-
-    const handleUpdate = (e: any) => {
-      if (e.detail?.showDarshanPortal !== undefined) {
-        setIsVisibleState(e.detail.showDarshanPortal);
-      } else {
-        setIsVisibleState(getDarshanPortalVisibility());
-      }
-    };
-
-    window.addEventListener(FEATURE_FLAGS_EVENT, handleUpdate);
-    window.addEventListener('storage', handleUpdate);
-
-    return () => {
-      window.removeEventListener(FEATURE_FLAGS_EVENT, handleUpdate);
-      window.removeEventListener('storage', handleUpdate);
-    };
-  }, [user, activeRole]);
-
-  const setVisibility = (visible: boolean) => {
-    setDarshanPortalVisibility(visible);
-    setIsVisibleState(visible);
-  };
-
-  return {
-    isVisible,
-    isSuperAdmin,
-    setVisibility,
-  };
+  return useSyncedFlag('showDarshanPortal', getDarshanPortalVisibility, setDarshanPortalVisibility);
 }

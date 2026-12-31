@@ -142,7 +142,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
   ];
 
   return (
-    <div className="min-h-screen bg-stone-900 text-stone-100 flex flex-col md:flex-row font-sans">
+    <div className="dark min-h-screen bg-stone-950 text-stone-100 flex flex-col md:flex-row font-sans overflow-x-hidden">
       {/* Mobile Top App Bar */}
       <header className="md:hidden sticky top-0 z-40 bg-stone-950/95 backdrop-blur-md border-b border-stone-800 px-4 py-3 flex items-center justify-between shadow-lg">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -256,7 +256,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 p-3 sm:p-6 lg:p-8 bg-stone-900 overflow-y-auto min-w-0">{children}</div>
+      <div className="flex-1 p-3 sm:p-6 lg:p-8 bg-stone-900/95 overflow-y-auto overflow-x-hidden min-w-0">{children}</div>
     </div>
   );
 }

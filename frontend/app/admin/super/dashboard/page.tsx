@@ -123,72 +123,72 @@ export default function SuperAdminDashboardPage() {
       <InteractiveTempleMap3D />
 
       {/* GLOBAL SAAS METRIC CARDS WITH HOVER MOTION & GLOW */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4">
-        <div className="bg-white dark:bg-stone-900 p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-devotional-gold/40 shadow-xl hover:-translate-y-1.5 hover:shadow-2xl transition-all duration-300 transform hover:border-amber-400 hover:ring-2 hover:ring-amber-300/40 space-y-1.5 sm:space-y-2">
-          <p className="text-[11px] sm:text-xs text-stone-500 font-bold uppercase tracking-wider flex items-center gap-1 truncate">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-stone-950/90 p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-amber-500/30 shadow-xl hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 hover:border-amber-400 hover:ring-1 hover:ring-amber-300/40 space-y-1.5 sm:space-y-2 min-w-0">
+          <p className="text-[11px] sm:text-xs text-stone-400 font-bold uppercase tracking-wider flex items-center gap-1.5 truncate">
             <Building2 className="w-3.5 h-3.5 text-devotional-saffron shrink-0" /> Registered Temples
           </p>
-          <p className="text-lg sm:text-2xl font-bold font-serif text-devotional-maroon dark:text-amber-400">
+          <p className="text-xl sm:text-2xl font-bold font-serif text-amber-300 break-words">
             {temples.length} Active Shrines
           </p>
-          <p className="text-[10px] text-emerald-600 font-semibold truncate">100% Multi-Tenant Isolated</p>
+          <p className="text-[10px] text-emerald-400 font-semibold truncate">100% Multi-Tenant Isolated</p>
         </div>
 
-        <div className="bg-white dark:bg-stone-900 p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-devotional-gold/40 shadow-xl hover:-translate-y-1.5 hover:shadow-2xl transition-all duration-300 transform hover:border-amber-400 hover:ring-2 hover:ring-amber-300/40 space-y-1.5 sm:space-y-2">
-          <p className="text-[11px] sm:text-xs text-stone-500 font-bold uppercase tracking-wider flex items-center gap-1 truncate">
-            <TrendingUp className="w-3.5 h-3.5 text-amber-500 shrink-0" /> Platform Revenue
+        <div className="bg-stone-950/90 p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-amber-500/30 shadow-xl hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 hover:border-amber-400 hover:ring-1 hover:ring-amber-300/40 space-y-1.5 sm:space-y-2 min-w-0">
+          <p className="text-[11px] sm:text-xs text-stone-400 font-bold uppercase tracking-wider flex items-center gap-1.5 truncate">
+            <TrendingUp className="w-3.5 h-3.5 text-amber-400 shrink-0" /> Platform Revenue
           </p>
-          <p className="text-lg sm:text-2xl font-bold font-serif text-stone-900 dark:text-stone-100 truncate">
+          <p className="text-xl sm:text-2xl font-bold font-serif text-white truncate">
             ₹{metrics.totalCollection.toLocaleString('en-IN')}
           </p>
-          <p className="text-[10px] text-amber-700 font-semibold truncate">{metrics.totalDonationsCount} donations in DB</p>
+          <p className="text-[10px] text-amber-400 font-semibold truncate">{metrics.totalDonationsCount} donations in DB</p>
         </div>
 
-        <div className="bg-white dark:bg-stone-900 p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-devotional-gold/40 shadow-xl hover:-translate-y-1.5 hover:shadow-2xl transition-all duration-300 transform hover:border-emerald-400 hover:ring-2 hover:ring-emerald-300/40 space-y-1.5 sm:space-y-2">
-          <p className="text-[11px] sm:text-xs text-stone-500 font-bold uppercase tracking-wider flex items-center gap-1 truncate">
-            <Activity className="w-3.5 h-3.5 text-emerald-500 shrink-0" /> System Status
+        <div className="bg-stone-950/90 p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-amber-500/30 shadow-xl hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 hover:border-emerald-400 hover:ring-1 hover:ring-emerald-300/40 space-y-1.5 sm:space-y-2 min-w-0">
+          <p className="text-[11px] sm:text-xs text-stone-400 font-bold uppercase tracking-wider flex items-center gap-1.5 truncate">
+            <Activity className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> System Status
           </p>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span className="text-base sm:text-lg font-bold text-emerald-600">CONNECTED</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+            <span className="text-base sm:text-lg font-bold text-emerald-400">CONNECTED</span>
           </div>
-          <p className="text-[10px] text-stone-500 truncate">Supabase RLS Active • PG 17</p>
+          <p className="text-[10px] text-stone-400 truncate">Supabase RLS Active • PG 17</p>
         </div>
 
-        <div className="bg-white dark:bg-stone-900 p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-devotional-gold/40 shadow-xl hover:-translate-y-1.5 hover:shadow-2xl transition-all duration-300 transform hover:border-amber-400 hover:ring-2 hover:ring-amber-300/40 space-y-1.5 sm:space-y-2">
-          <p className="text-[11px] sm:text-xs text-stone-500 font-bold uppercase tracking-wider flex items-center gap-1 truncate">
-            <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" /> Immutable Logs
+        <div className="bg-stone-950/90 p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-amber-500/30 shadow-xl hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 hover:border-amber-400 hover:ring-1 hover:ring-amber-300/40 space-y-1.5 sm:space-y-2 min-w-0">
+          <p className="text-[11px] sm:text-xs text-stone-400 font-bold uppercase tracking-wider flex items-center gap-1.5 truncate">
+            <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" /> Immutable Logs
           </p>
-          <p className="text-lg sm:text-2xl font-bold font-serif text-amber-600">
+          <p className="text-xl sm:text-2xl font-bold font-serif text-amber-400">
             {auditLogsCount} Logs
           </p>
-          <p className="text-[10px] text-stone-500 truncate">Checksum Verified</p>
+          <p className="text-[10px] text-stone-400 truncate">Checksum Verified</p>
         </div>
       </div>
 
       {/* QUICK ADMIN ACTION LINKS */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 text-xs font-bold">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 text-xs font-bold">
         <Link
           href="/admin/super/audit"
-          className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white dark:bg-stone-900 border border-devotional-gold/40 shadow-xl hover:-translate-y-1 hover:border-amber-400 transition-all duration-300 text-center"
+          className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-stone-950/90 text-amber-200 border border-amber-500/30 shadow-xl hover:-translate-y-1 hover:bg-stone-800/90 hover:border-amber-400 transition-all duration-300 text-center"
         >
           📜 Immutable Audit Logs
         </Link>
         <Link
           href="/admin/super/security"
-          className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white dark:bg-stone-900 border border-devotional-gold/40 shadow-xl hover:-translate-y-1 hover:border-amber-400 transition-all duration-300 text-center"
+          className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-stone-950/90 text-amber-200 border border-amber-500/30 shadow-xl hover:-translate-y-1 hover:bg-stone-800/90 hover:border-amber-400 transition-all duration-300 text-center"
         >
-          🛡️ Security & Fraud
+          🛡️ Security &amp; Fraud
         </Link>
         <Link
           href="/admin/finance/reconciliation"
-          className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white dark:bg-stone-900 border border-devotional-gold/40 shadow-xl hover:-translate-y-1 hover:border-amber-400 transition-all duration-300 text-center"
+          className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-stone-950/90 text-amber-200 border border-amber-500/30 shadow-xl hover:-translate-y-1 hover:bg-stone-800/90 hover:border-amber-400 transition-all duration-300 text-center"
         >
           💰 Reconciliation
         </Link>
         <Link
           href="/admin/super/saas-settings"
-          className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white dark:bg-stone-900 border border-devotional-gold/40 shadow-xl hover:-translate-y-1 hover:border-amber-400 transition-all duration-300 text-center"
+          className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-stone-950/90 text-amber-200 border border-amber-500/30 shadow-xl hover:-translate-y-1 hover:bg-stone-800/90 hover:border-amber-400 transition-all duration-300 text-center"
         >
           ⚙️ SaaS Config
         </Link>

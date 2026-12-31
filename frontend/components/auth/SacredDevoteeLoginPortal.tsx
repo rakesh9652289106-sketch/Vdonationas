@@ -429,7 +429,7 @@ export default function SacredDevoteeLoginPortal({
     setStatusMsg({ type: 'success', text: '✦ Connecting to Google Authentication through Supabase...' });
 
     try {
-      const redirectTo = `${window.location.origin}/auth/callback`;
+      const redirectTo = `${window.location.origin}/auth/callback/`;
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {

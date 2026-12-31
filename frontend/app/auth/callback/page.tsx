@@ -15,12 +15,48 @@ export default function AuthCallbackPage() {
 
   useEffect(() => {
     let isMounted = true;
+    let handled = false;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let unsubscribe: (() => void) | null = null;
 
     const processAuth = async () => {
       try {
         try {
           templeAudio.playFlowerChime(0.5);
         } catch (e) {}
+
+        // 0. Surface OAuth error params immediately instead of hanging until timeout
+        if (typeof window !== 'undefined') {
+          const searchParams = new URLSearchParams(window.location.search);
+          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+          const oauthError =
+            searchParams.get('error_description') ||
+            hashParams.get('error_description') ||
+            searchParams.get('error') ||
+            hashParams.get('error');
+
+          if (oauthError) {
+            if (isMounted) setErrorMessage(decodeURIComponent(oauthError.replace(/\+/g, ' ')));
+            return;
+          }
+
+          // If PKCE code is present, exchange it explicitly before falling back to getSession
+          const code = searchParams.get('code');
+          if (code) {
+            const { data: exchangeData, error: exchangeError } =
+              await supabase.auth.exchangeCodeForSession(code);
+            if (exchangeError) {
+              console.error('[OAuth Callback] Code exchange error:', exchangeError);
+              if (isMounted) setErrorMessage(exchangeError.message);
+              return;
+            }
+            if (exchangeData?.session?.user) {
+              handled = true;
+              await handleDevoteeSession(exchangeData.session.user, exchangeData.session.access_token);
+              return;
+            }
+          }
+        }
 
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
 
@@ -31,19 +67,23 @@ export default function AuthCallbackPage() {
         }
 
         if (session?.user) {
+          handled = true;
           await handleDevoteeSession(session.user, session.access_token);
           return;
         }
 
         const { data: authListener } = supabase.auth.onAuthStateChange(async (event, currentSession) => {
-          if (currentSession?.user) {
+          if (currentSession?.user && !handled) {
+            handled = true;
+            if (timeoutId) clearTimeout(timeoutId);
             authListener.subscription.unsubscribe();
             await handleDevoteeSession(currentSession.user, currentSession.access_token);
           }
         });
+        unsubscribe = () => authListener.subscription.unsubscribe();
 
-        setTimeout(() => {
-          if (isMounted && !session?.user) {
+        timeoutId = setTimeout(() => {
+          if (isMounted && !handled) {
             setErrorMessage('Authentication session timed out. Please try signing in again.');
           }
         }, 8000);
@@ -322,6 +362,8 @@ export default function AuthCallbackPage() {
 
     return () => {
       isMounted = false;
+      if (timeoutId) clearTimeout(timeoutId);
+      if (unsubscribe) unsubscribe();
     };
   }, [router]);
 
