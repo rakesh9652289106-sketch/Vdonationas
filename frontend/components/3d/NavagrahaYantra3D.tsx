@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { observeCanvasVisibility } from '@/lib/canvas-visibility';
 import { templeAudio } from '@/lib/templeAudio';
 import { Sparkles, Sun, Shield, Orbit, HeartHandshake, Compass } from 'lucide-react';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
@@ -377,7 +378,7 @@ export default function NavagrahaYantra3D() {
     }
 
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     container.appendChild(renderer.domElement);
 
     const canvas = renderer.domElement;
@@ -487,10 +488,15 @@ export default function NavagrahaYantra3D() {
     const starSystem = new THREE.Points(starGeo, starMat);
     scene.add(starSystem);
 
-    // Animation Loop
-    let animationId: number;
+    // Animation Loop (pauses when off-screen or tab hidden)
+    let animationId: number | null = null;
+    let isVisible = true;
 
     const animate = () => {
+      if (!isVisible) {
+        animationId = null;
+        return;
+      }
       animationId = requestAnimationFrame(animate);
 
       // Center Yantra Rotation
@@ -510,6 +516,13 @@ export default function NavagrahaYantra3D() {
       renderer.render(scene, camera);
     };
 
+    const stopVisibilityObserver = observeCanvasVisibility(container, (visible) => {
+      isVisible = visible;
+      if (visible && animationId === null) {
+        animate();
+      }
+    });
+
     animate();
 
     const handleResize = () => {
@@ -524,9 +537,10 @@ export default function NavagrahaYantra3D() {
     window.addEventListener('resize', handleResize);
 
     return () => {
+      stopVisibilityObserver();
       window.removeEventListener('resize', handleResize);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
-      cancelAnimationFrame(animationId);
+      if (animationId !== null) cancelAnimationFrame(animationId);
       if (container && renderer.domElement) {
         container.removeChild(renderer.domElement);
       }

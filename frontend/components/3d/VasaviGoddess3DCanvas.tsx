@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { observeCanvasVisibility } from '@/lib/canvas-visibility';
 
 interface VasaviGoddess3DCanvasProps {
   className?: string;
@@ -38,7 +39,7 @@ export default function VasaviGoddess3DCanvas({
       return;
     }
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     container.appendChild(renderer.domElement);
 
     // 2. Warm Devotional Ambient Lighting
@@ -121,12 +122,18 @@ export default function VasaviGoddess3DCanvas({
 
     window.addEventListener('mousemove', handleMouseMove);
 
-    // Animation Loop
-    let animationId: number;
+    // Animation Loop (pauses when off-screen or tab hidden)
+    let animationId: number | null = null;
+    let isVisible = true;
 
     const animate = () => {
+      if (!isVisible) {
+        animationId = null;
+        return;
+      }
       animationId = requestAnimationFrame(animate);
 
+      const now = performance.now();
       // Smooth Easing on Mouse Interaction
       mouseX += (targetMouseX - mouseX) * 0.08;
       mouseY += (targetMouseY - mouseY) * 0.08;
@@ -141,13 +148,13 @@ export default function VasaviGoddess3DCanvas({
       }
 
       // Diya Light Flicker
-      diyaLight.intensity = 3.2 + Math.sin(Date.now() * 0.009) * 0.6 + Math.cos(Date.now() * 0.017) * 0.3;
+      diyaLight.intensity = 3.2 + Math.sin(now * 0.009) * 0.6 + Math.cos(now * 0.017) * 0.3;
 
       // Falling Petals Particle Animation
       const positions = petalSystem.geometry.attributes.position.array as Float32Array;
       for (let i = 0; i < petalCount; i++) {
         positions[i * 3 + 1] -= 0.008;
-        positions[i * 3] += Math.sin(Date.now() * 0.001 + i) * 0.002;
+        positions[i * 3] += Math.sin(now * 0.001 + i) * 0.002;
         if (positions[i * 3 + 1] < 0) {
           positions[i * 3 + 1] = 6.5;
         }
@@ -156,6 +163,13 @@ export default function VasaviGoddess3DCanvas({
 
       renderer.render(scene, camera);
     };
+
+    const stopVisibilityObserver = observeCanvasVisibility(container, (visible) => {
+      isVisible = visible;
+      if (visible && animationId === null) {
+        animate();
+      }
+    });
 
     animate();
 
@@ -171,9 +185,10 @@ export default function VasaviGoddess3DCanvas({
     window.addEventListener('resize', handleResize);
 
     return () => {
+      stopVisibilityObserver();
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('resize', handleResize);
-      cancelAnimationFrame(animationId);
+      if (animationId !== null) cancelAnimationFrame(animationId);
       if (container && renderer && renderer.domElement) {
         container.removeChild(renderer.domElement);
       }

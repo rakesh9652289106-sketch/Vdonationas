@@ -7,16 +7,13 @@ import {
   Sun,
   Moon,
   Search,
-  ShieldCheck,
   User,
   ChevronDown,
   Building2,
   Menu,
   X,
-  Flame,
   Coins,
   Shield,
-  Sparkles,
   LogOut,
 } from 'lucide-react';
 import { MOCK_USERS, MOCK_DONATIONS } from '@/lib/mock-data';
@@ -32,7 +29,6 @@ export default function Navbar() {
   const { language, setLanguage, t } = useLanguage();
   const { user, activeRole, switchActiveRole, logout } = useAuth();
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [currentUser, setCurrentUser] = useState({ fullName: 'Sri Vasavi Devotee', email: 'devotee@vasavi.dev' });
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -82,29 +78,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className="hidden md:block sticky top-0 z-50 bg-devotional-cream/95 dark:bg-stone-950/95 backdrop-blur-md border-b border-devotional-gold/40 dark:border-stone-800 transition-colors shadow-sm font-sans">
-      {/* Top Banner Notice */}
-      <div className="bg-devotional-maroon text-amber-100 text-xs py-1.5 px-4 text-center flex items-center justify-center gap-3">
-        <Flame className="w-3.5 h-3.5 text-devotional-saffron animate-pulse" />
-        <span className="truncate">
-          <strong>{t('heroTitle')}:</strong> 100% Traceable Digital Seva & Immediate 80G Receipts
-        </span>
-        <Link
-          href="/donate/recurring"
-          className="underline hover:text-white font-medium items-center gap-1 text-[11px] hidden sm:flex shrink-0"
-        >
-          <Sparkles className="w-3 h-3 text-amber-300" />
-          {t('navAutopay')}
-        </Link>
-        <Link
-          href="/verify-receipt"
-          className="underline hover:text-white font-medium items-center gap-1 text-[11px] hidden md:flex shrink-0"
-        >
-          <ShieldCheck className="w-3 h-3" />
-          {t('navVerifyReceipt')}
-        </Link>
-      </div>
-
+    <header className="hidden md:block relative z-50 bg-devotional-cream/95 dark:bg-stone-950/95 backdrop-blur-md border-b border-devotional-gold/40 dark:border-stone-800 transition-colors shadow-sm font-sans">
       {/* Main Navbar Header Bar - Perfectly balanced so DONATE CTA is always prominent */}
       <div className="w-full max-w-[1700px] mx-auto px-3 sm:px-5 lg:px-6">
         <div className="flex items-center justify-between h-16 gap-2 lg:gap-4">
@@ -213,7 +187,16 @@ export default function Navbar() {
               </button>
             </div>
 
-            {/* ACCOUNT / PORTALS DROPDOWN */}
+            {/* ACCOUNT / PORTALS DROPDOWN (or Sign In when signed out) */}
+            {!user ? (
+              <Link
+                href="/login"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-devotional-maroon to-red-900 text-amber-100 border border-amber-400/50 font-bold text-xs shadow-sm hover:brightness-110 transition-all shrink-0 whitespace-nowrap"
+              >
+                <User className="w-3.5 h-3.5 text-amber-300" />
+                <span>Devotee Sign In</span>
+              </Link>
+            ) : (
             <div className="relative shrink-0">
               <button
                 onClick={() => setIsRoleDropdownOpen(!isRoleDropdownOpen)}
@@ -223,19 +206,17 @@ export default function Navbar() {
                   <User className="w-3 h-3" />
                 </div>
                 <span className="hidden xl:inline font-serif font-bold whitespace-nowrap">
-                  {user
-                    ? isSuperAdmin
-                      ? `👑 Super Admin (${
-                          activeRole === 'SUPER_ADMIN'
-                            ? 'Super'
-                            : activeRole === 'TEMPLE_ADMIN'
-                            ? 'Temple Admin'
-                            : activeRole === 'FINANCE_ADMIN'
-                            ? 'Finance'
-                            : 'Devotee'
-                        })`
-                      : user.fullName
-                    : 'Account / Portals'}
+                  {isSuperAdmin
+                    ? `👑 Super Admin (${
+                        activeRole === 'SUPER_ADMIN'
+                          ? 'Super'
+                          : activeRole === 'TEMPLE_ADMIN'
+                          ? 'Temple Admin'
+                          : activeRole === 'FINANCE_ADMIN'
+                          ? 'Finance'
+                          : 'Devotee'
+                      })`
+                    : user.fullName}
                 </span>
                 {medalProgress.currentMedal && (
                   <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-amber-200 to-amber-300 text-amber-950 font-bold text-[10px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 border border-amber-400/80 shadow-sm leading-none">
@@ -251,7 +232,7 @@ export default function Navbar() {
                   <div className="px-4 py-2 border-b border-stone-100 dark:border-stone-800 space-y-1">
                     <div className="flex justify-between items-center gap-2">
                       <p className="font-serif font-bold text-sm text-stone-900 dark:text-stone-100 truncate">
-                        {user?.fullName || currentUser.fullName}
+                        {user.fullName}
                       </p>
                       {medalProgress.currentMedal && (
                         <span className="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-300 via-amber-200 to-amber-300 text-amber-950 font-bold text-[10px] border border-amber-400/80 shadow-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 leading-none">
@@ -260,12 +241,12 @@ export default function Navbar() {
                         </span>
                       )}
                     </div>
-                    {user?.gotram ? (
+                    {user.gotram ? (
                       <p className="text-[11px] text-amber-600 dark:text-amber-400 font-serif font-semibold">
                         Gotram: {user.gotram}
                       </p>
                     ) : (
-                      <p className="text-[11px] text-stone-500">{user?.email || currentUser.email}</p>
+                      <p className="text-[11px] text-stone-500">{user.email || user.mobile}</p>
                     )}
                   </div>
 
@@ -379,6 +360,7 @@ export default function Navbar() {
                 </div>
               )}
             </div>
+            )}
 
             {/* Mobile Menu Button */}
             <button

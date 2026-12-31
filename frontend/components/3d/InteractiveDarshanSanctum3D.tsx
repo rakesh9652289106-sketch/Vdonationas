@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as THREE from 'three';
+import { observeCanvasVisibility } from '@/lib/canvas-visibility';
 import { templeAudio } from '@/lib/templeAudio';
 import { Flame, BellRing, Flower2, Volume2, VolumeX, Eye } from 'lucide-react';
 
@@ -1892,10 +1893,26 @@ export default function InteractiveDarshanSanctum3D({
     smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePositions, 3));
 
     const smokeMat = new THREE.PointsMaterial({
-      color: 0xcccccc,
-      size: 0.14,
+      color: 0xe8dfd5,
+      size: 0.24,
       transparent: true,
-      opacity: 0.35,
+      opacity: 0.22,
+      depthWrite: false,
+      map: (() => {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const cx = c.getContext('2d');
+        if (cx) {
+          const g = cx.createRadialGradient(32, 32, 2, 32, 32, 30);
+          g.addColorStop(0, 'rgba(255,255,255,0.65)');
+          g.addColorStop(0.45, 'rgba(255,245,230,0.28)');
+          g.addColorStop(1, 'rgba(255,240,220,0)');
+          cx.fillStyle = g;
+          cx.fillRect(0, 0, 64, 64);
+        }
+        return new THREE.CanvasTexture(c);
+      })(),
     });
     const smokeSystem = new THREE.Points(smokeGeo, smokeMat);
     scene.add(smokeSystem);
@@ -1923,22 +1940,22 @@ export default function InteractiveDarshanSanctum3D({
 
       if (r < 0.30) {
         texIndex = 0; // Rose Petal
-        baseScale = 0.12 + Math.random() * 0.07;
+        baseScale = 0.16 + Math.random() * 0.08;
       } else if (r < 0.55) {
         texIndex = 1; // Yellow Marigold
-        baseScale = 0.15 + Math.random() * 0.06;
+        baseScale = 0.19 + Math.random() * 0.08;
       } else if (r < 0.75) {
         texIndex = 2; // Orange Marigold
-        baseScale = 0.15 + Math.random() * 0.06;
+        baseScale = 0.19 + Math.random() * 0.08;
       } else if (r < 0.90) {
         texIndex = 3; // White Jasmine
-        baseScale = 0.10 + Math.random() * 0.05;
+        baseScale = 0.14 + Math.random() * 0.06;
       } else if (r < 0.95) {
         texIndex = 4; // Pink Lotus Petal
-        baseScale = 0.14 + Math.random() * 0.07;
+        baseScale = 0.18 + Math.random() * 0.08;
       } else {
         texIndex = 5; // Golden Sparkle
-        baseScale = 0.07 + Math.random() * 0.05;
+        baseScale = 0.08 + Math.random() * 0.05;
       }
 
       const material = new THREE.SpriteMaterial({
@@ -1962,17 +1979,17 @@ export default function InteractiveDarshanSanctum3D({
         x: (Math.random() - 0.5) * 2.5,
         y: 4.2 + Math.random() * 3.0,
         z: -0.4 + Math.random() * 1.6,
-        vy: isSparkle ? 0.008 + Math.random() * 0.010 : 0.013 + Math.random() * 0.016,
+        vy: isSparkle ? 0.0028 + Math.random() * 0.003 : 0.0042 + Math.random() * 0.0048,
         baseScale,
-        tumbleSpeed: 1.8 + Math.random() * 2.4,
+        tumbleSpeed: 0.9 + Math.random() * 1.1,
         tumblePhase: Math.random() * Math.PI * 2,
-        swaySpeed: 1.4 + Math.random() * 1.8,
-        swayAmpX: 0.007 + Math.random() * 0.010,
-        swayAmpZ: 0.004 + Math.random() * 0.007,
+        swaySpeed: 0.65 + Math.random() * 0.75,
+        swayAmpX: 0.0045 + Math.random() * 0.005,
+        swayAmpZ: 0.0025 + Math.random() * 0.0035,
         swayOffset: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * 0.035,
+        rotSpeed: (Math.random() - 0.5) * 0.016,
         opacity: 0,
-        targetOpacity: isSparkle ? 0.9 : 0.98,
+        targetOpacity: isSparkle ? 0.85 : 0.98,
         isSparkle,
       });
     }
@@ -2036,11 +2053,16 @@ export default function InteractiveDarshanSanctum3D({
     window.addEventListener('mousemove', handleMouseMove);
     container.addEventListener('click', handleCanvasClick);
 
-    // 13. High-Performance Animation Loop (60 FPS)
-    let animationId: number;
+    // 13. High-Performance Animation Loop (pauses when off-screen or tab hidden)
+    let animationId: number | null = null;
+    let isCanvasVisible = true;
     let clock = 0;
 
     const animate = () => {
+      if (!isCanvasVisible) {
+        animationId = null;
+        return;
+      }
       animationId = requestAnimationFrame(animate);
       clock += 0.02;
 
@@ -2288,6 +2310,13 @@ export default function InteractiveDarshanSanctum3D({
       renderer.render(scene, camera);
     };
 
+    const stopVisibilityObserver = observeCanvasVisibility(container, (visible) => {
+      isCanvasVisible = visible;
+      if (visible && animationId === null) {
+        animate();
+      }
+    });
+
     animate();
 
     const handleResize = () => {
@@ -2302,10 +2331,11 @@ export default function InteractiveDarshanSanctum3D({
     window.addEventListener('resize', handleResize);
 
     return () => {
+      stopVisibilityObserver();
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('resize', handleResize);
       container.removeEventListener('click', handleCanvasClick);
-      cancelAnimationFrame(animationId);
+      if (animationId !== null) cancelAnimationFrame(animationId);
       templeAudio.toggleDrone(false);
       if (flowerIntervalRef.current) {
         clearInterval(flowerIntervalRef.current);
@@ -2346,13 +2376,6 @@ export default function InteractiveDarshanSanctum3D({
         </div>
       </div>
 
-      {/* Active Seva Status Banner */}
-      {isFlowerShowerActive && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full bg-stone-950/85 border border-amber-400/80 text-amber-200 text-xs font-serif font-bold shadow-[0_0_20px_rgba(212,175,55,0.4)] flex items-center gap-2 animate-fade-in backdrop-blur-md whitespace-nowrap">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-          <span>🌸 పుష్పార్పణ సేవ (Sacred Pushparchana Flowing...)</span>
-        </div>
-      )}
       {/* Top Right: Audio Toggle */}
       <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
         <button
@@ -2369,53 +2392,55 @@ export default function InteractiveDarshanSanctum3D({
       </div>
 
       {/* Bottom Interactive Seva Actions Toolbar */}
-      <div className="absolute bottom-4 inset-x-4 z-20 flex items-center justify-center sm:justify-between gap-2 bg-stone-950/85 backdrop-blur-md p-2.5 rounded-2xl border border-devotional-gold/40 shadow-2xl">
-        <div className="flex items-center gap-2 text-stone-300 text-xs font-serif hidden md:flex shrink-0">
-          <Eye className="w-4 h-4 text-amber-400" />
+      <div className="absolute bottom-3 sm:bottom-4 inset-x-3 sm:inset-x-4 z-20 flex items-center justify-between gap-2 sm:gap-3 bg-stone-950/85 backdrop-blur-md px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-full sm:rounded-2xl border border-devotional-gold/40 shadow-2xl">
+        <div className="items-center gap-2 text-stone-300 text-xs font-serif hidden lg:flex shrink-0">
+          <Eye className="w-4 h-4 text-amber-400 shrink-0" />
           <span>Click 3D Bell or move view to experience Sri Vasavi Sanctum</span>
         </div>
 
-        <div className="flex items-center gap-1.5 w-full sm:w-auto justify-center sm:justify-end">
+        <div className="flex flex-nowrap items-center gap-2 sm:gap-3 w-full lg:w-auto justify-between sm:justify-end">
           {/* Seva Action 1: Ring Bell */}
           <button
             onClick={handleRingBell}
-            className={`flex-1 sm:flex-none px-2.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-all shadow-md min-w-0 ${
+            className={`flex-1 sm:flex-none px-2.5 sm:px-4 py-2 rounded-full text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-md whitespace-nowrap shrink-0 cursor-pointer border ${
               isBellRinging
-                ? 'bg-amber-400 text-stone-950 scale-105 shadow-gold ring-2 ring-amber-300'
-                : 'bg-stone-900/90 hover:bg-stone-800 text-amber-300 border border-amber-400/40 hover:border-amber-400'
+                ? 'bg-amber-400 text-stone-950 border-amber-200 shadow-gold ring-2 ring-amber-300/60'
+                : 'bg-stone-900/95 hover:bg-stone-800 text-amber-300 border-amber-400/50 hover:border-amber-300'
             }`}
             title="Ring Sacred Temple Ghanta"
           >
             <BellRing className={`w-3.5 h-3.5 text-amber-400 shrink-0 ${isBellRinging ? 'animate-bounce' : ''}`} />
-            <span className="truncate">Ring Ghanta</span>
+            <span>
+              <span className="hidden sm:inline">Ring </span>Ghanta
+            </span>
           </button>
 
           {/* Seva Action 2: Real Flower Pushparchana */}
           <button
             onClick={handleFlowerShower}
-            className={`flex-1 sm:flex-none px-2.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-all shadow-md min-w-0 ${
+            className={`flex-1 sm:flex-none px-2.5 sm:px-4 py-2 rounded-full text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-md whitespace-nowrap shrink-0 cursor-pointer border ${
               isFlowerShowerActive
-                ? 'bg-gradient-to-r from-orange-500 via-amber-500 to-rose-500 text-white shadow-lg ring-2 ring-amber-300 scale-105 animate-pulse'
-                : 'bg-stone-900/90 hover:bg-stone-800 text-orange-300 border border-orange-400/40 hover:border-orange-400'
+                ? 'bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 text-white border-amber-200 shadow-lg ring-2 ring-amber-300/60'
+                : 'bg-stone-900/95 hover:bg-stone-800 text-orange-300 border-orange-400/50 hover:border-orange-300'
             }`}
             title="Pushparchana"
           >
             <Flower2 className={`w-3.5 h-3.5 text-orange-400 shrink-0 ${isFlowerShowerActive ? 'animate-spin' : ''}`} />
-            <span className="truncate">Pushparchana</span>
+            <span>Pushparchana</span>
           </button>
 
           {/* Seva Action 3: Mangala Aarti */}
           <button
             onClick={handleOfferAarti}
-            className={`flex-1 sm:flex-none px-2.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-all shadow-md min-w-0 ${
+            className={`flex-1 sm:flex-none px-2.5 sm:px-4 py-2 rounded-full text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-md whitespace-nowrap shrink-0 cursor-pointer border ${
               isAartiActive || isAartiFacingDevotee
-                ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-amber-300 text-stone-950 font-extrabold shadow-[0_0_24px_rgba(251,191,36,0.9)] ring-2 ring-amber-300 scale-105'
-                : 'bg-gradient-to-r from-[#6b1410] via-[#a33213] to-[#d97706] text-amber-100 border border-amber-400/50 hover:border-amber-300 shadow-[0_4px_16px_rgba(217,119,6,0.3)] hover:brightness-110'
+                ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-amber-300 text-stone-950 font-extrabold border-amber-200 shadow-[0_0_24px_rgba(251,191,36,0.9)] ring-2 ring-amber-300/60'
+                : 'bg-gradient-to-r from-[#6b1410] via-[#a33213] to-[#d97706] text-amber-100 border-amber-400/60 hover:border-amber-300 shadow-[0_4px_16px_rgba(217,119,6,0.3)] hover:brightness-110'
             }`}
             title="Aarti"
           >
             <Flame className={`w-3.5 h-3.5 shrink-0 ${isAartiActive || isAartiFacingDevotee ? 'animate-bounce text-red-700 fill-amber-300' : 'text-amber-300 animate-pulse'}`} />
-            <span className="truncate">Aarti</span>
+            <span>Aarti</span>
           </button>
         </div>
       </div>

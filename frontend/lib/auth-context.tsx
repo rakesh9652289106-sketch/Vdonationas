@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 
 import { supabase } from './supabase';
 import { UserRoleType } from './types';
@@ -538,20 +538,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const authValue = useMemo(
+    () => ({
+      isAuthenticated,
+      isHydrated,
+      user,
+      activeRole,
+      switchActiveRole,
+      login,
+      updateDevoteeProfile,
+      logout,
+      exploreAsGuest,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isAuthenticated, isHydrated, user, activeRole]
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        isAuthenticated,
-        isHydrated,
-        user,
-        activeRole,
-        switchActiveRole,
-        login,
-        updateDevoteeProfile,
-        logout,
-        exploreAsGuest,
-      }}
-    >
+    <AuthContext.Provider value={authValue}>
       {children}
     </AuthContext.Provider>
   );

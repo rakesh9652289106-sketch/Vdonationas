@@ -18,7 +18,10 @@ import {
   X,
   AlertCircle,
   RefreshCw,
+  Globe,
+  MapPin,
 } from 'lucide-react';
+import { MAIN_COUNTRIES, INDIA_STATES } from '@/lib/locations';
 import {
   GOTHIRAM_DATA,
   GothiramItem,
@@ -47,6 +50,14 @@ export default function SacredGotramSankalpamWizard() {
   const [selectedGotra, setSelectedGotra] = useState<GothiramItem | null>(null);
   const [selectedSankethanamam, setSelectedSankethanamam] = useState<string>('');
 
+  // Country & State (India) selection
+  const [selectedCountry, setSelectedCountry] = useState<string>('');
+  const [selectedState, setSelectedState] = useState<string>('');
+  const [countrySearch, setCountrySearch] = useState<string>('');
+  const [stateSearch, setStateSearch] = useState<string>('');
+  const [isCountryDropdownOpen, setIsCountryDropdownOpen] = useState(false);
+  const [isStateDropdownOpen, setIsStateDropdownOpen] = useState(false);
+
   // Search & input states for Gotram field
   const [gotraSearch, setGotraSearch] = useState('');
   const [isGotraDropdownOpen, setIsGotraDropdownOpen] = useState(false);
@@ -71,6 +82,8 @@ export default function SacredGotramSankalpamWizard() {
   // Dropdown click outside listeners
   const gotraBoxRef = useRef<HTMLDivElement>(null);
   const directBoxRef = useRef<HTMLDivElement>(null);
+  const countryBoxRef = useRef<HTMLDivElement>(null);
+  const stateBoxRef = useRef<HTMLDivElement>(null);
 
   // Load pending devotee data from localStorage on mount
   useEffect(() => {
@@ -108,6 +121,12 @@ export default function SacredGotramSankalpamWizard() {
       if (directBoxRef.current && !directBoxRef.current.contains(event.target as Node)) {
         setIsDirectSearchOpen(false);
       }
+      if (countryBoxRef.current && !countryBoxRef.current.contains(event.target as Node)) {
+        setIsCountryDropdownOpen(false);
+      }
+      if (stateBoxRef.current && !stateBoxRef.current.contains(event.target as Node)) {
+        setIsStateDropdownOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -131,6 +150,24 @@ export default function SacredGotramSankalpamWizard() {
       .filter((entry) => entry.sankethanamam.toUpperCase().includes(q))
       .slice(0, 20);
   }, [directSankethanamamQuery, allSankethanamams]);
+
+  // Filtered Country & India State lists
+  // Always show the full list when the input matches the currently selected item
+  const filteredCountries = useMemo(() => {
+    const q = countrySearch.trim().toLowerCase();
+    if (!q || (selectedCountry && countrySearch.trim() === selectedCountry)) {
+      return MAIN_COUNTRIES;
+    }
+    return MAIN_COUNTRIES.filter((c) => c.toLowerCase().includes(q));
+  }, [countrySearch, selectedCountry]);
+
+  const filteredIndiaStates = useMemo(() => {
+    const q = stateSearch.trim().toLowerCase();
+    if (!q || (selectedState && stateSearch.trim() === selectedState)) {
+      return INDIA_STATES;
+    }
+    return INDIA_STATES.filter((s) => s.toLowerCase().includes(q));
+  }, [stateSearch, selectedState]);
 
   // Popular Quick-Select Gotras for instant convenience
   const popularGotras = useMemo(() => {
@@ -232,6 +269,22 @@ export default function SacredGotramSankalpamWizard() {
       return;
     }
 
+    if (!selectedCountry) {
+      setStatusMsg({
+        type: 'error',
+        text: 'Please select your Country to proceed with the sankalpam.',
+      });
+      return;
+    }
+
+    if (selectedCountry === 'India' && !selectedState) {
+      setStatusMsg({
+        type: 'error',
+        text: 'Please select your State in India.',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     setStatusMsg({
       type: 'success',
@@ -250,6 +303,8 @@ export default function SacredGotramSankalpamWizard() {
       gotram: `${selectedGotra.id} - ${selectedGotra.name}`,
       gotraId: selectedGotra.id,
       sankethanamam: selectedSankethanamam,
+      country: selectedCountry,
+      state: selectedCountry === 'India' ? selectedState : '',
       role: 'devotee',
       isGuest: false,
       sankalpamCompleted: true,
@@ -325,6 +380,8 @@ export default function SacredGotramSankalpamWizard() {
       localStorage.setItem('vdonations_active_role', 'DEVOTEE');
       localStorage.setItem('vdonations_selected_gotram', fullSession.gotram);
       localStorage.setItem('vdonations_selected_sankethanamam', fullSession.sankethanamam);
+      localStorage.setItem('vdonations_selected_country', fullSession.country);
+      localStorage.setItem('vdonations_selected_state', fullSession.state);
       localStorage.setItem('vdonations_devotee_name', fullSession.fullName);
       localStorage.setItem('vdonations_devotee_mobile', fullSession.mobile);
       if (fullSession.email) {
@@ -385,7 +442,7 @@ export default function SacredGotramSankalpamWizard() {
       </header>
 
       {/* Main Content Area */}
-      <main className="relative z-10 flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-10 flex flex-col justify-center">
+      <main className="relative z-20 flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-10 flex flex-col justify-center">
         
         {/* Step Title & Vedic Blessing Banner */}
         <div className="text-center space-y-2 mb-6">
@@ -471,7 +528,12 @@ export default function SacredGotramSankalpamWizard() {
               {/* Gotram Search & Selector Input */}
               <div className="relative">
                 <div
-                  onClick={() => setIsGotraDropdownOpen(true)}
+                  onClick={() => {
+                    setIsGotraDropdownOpen(true);
+                    setIsCountryDropdownOpen(false);
+                    setIsStateDropdownOpen(false);
+                    setIsDirectSearchOpen(false);
+                  }}
                   className={`w-full min-h-[52px] rounded-2xl bg-[#0f0204] border-2 px-4 py-2.5 flex items-center justify-between cursor-pointer transition-all ${
                     selectedGotra
                       ? 'border-[#ffe18d] shadow-[0_0_20px_rgba(245,215,127,0.25)]'
@@ -491,7 +553,12 @@ export default function SacredGotramSankalpamWizard() {
                           setSelectedSankethanamam('');
                         }
                       }}
-                      onFocus={() => setIsGotraDropdownOpen(true)}
+                      onFocus={() => {
+                        setIsGotraDropdownOpen(true);
+                        setIsCountryDropdownOpen(false);
+                        setIsStateDropdownOpen(false);
+                        setIsDirectSearchOpen(false);
+                      }}
                       placeholder="Type Gotram name, ID (1-102), or Sankethanamam..."
                       className="w-full bg-transparent text-sm sm:text-base text-white placeholder:text-[#a88267]/60 outline-none font-serif"
                     />
@@ -514,20 +581,21 @@ export default function SacredGotramSankalpamWizard() {
 
                 {/* Dropdown Suggestions List */}
                 {isGotraDropdownOpen && (
-                  <div className="absolute top-[60px] left-0 right-0 z-50 rounded-2xl bg-[#1d0408] border-2 border-[#d4af37] shadow-[0_25px_60px_rgba(0,0,0,0.95)] p-3 max-h-80 overflow-y-auto flex flex-col divide-y divide-[#d4af37]/20">
+                  <div className="absolute top-[60px] left-0 right-0 z-50 rounded-2xl bg-[#1d0408] border-2 border-[#d4af37] shadow-[0_25px_60px_rgba(0,0,0,0.95)] max-h-80 overflow-hidden flex flex-col">
                     
                     {/* Instruction Hint */}
-                    <div className="pb-2 text-[11px] text-[#e8cda2]/70 font-sans flex items-center justify-between">
+                    <div className="px-3 pt-3 pb-2 text-[11px] text-[#e8cda2]/70 font-sans flex items-center justify-between border-b border-[#d4af37]/20 shrink-0">
                       <span>✦ Select a Gotram or matching Sankethanamam below:</span>
                       <button
                         type="button"
                         onClick={() => setIsGotraDropdownOpen(false)}
-                        className="text-stone-400 hover:text-white p-0.5"
+                        className="text-stone-400 hover:text-white p-0.5 cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
 
+                    <div className="p-3 pt-2 overflow-y-auto flex-1 divide-y divide-[#d4af37]/20">
                     {/* Section A: Gotram Matches */}
                     <div className="py-2 space-y-1">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#e5a93b] block px-2">
@@ -601,7 +669,7 @@ export default function SacredGotramSankalpamWizard() {
                         })}
                       </div>
                     )}
-
+                    </div>
                   </div>
                 )}
               </div>
@@ -804,6 +872,286 @@ export default function SacredGotramSankalpamWizard() {
               )}
             </div>
 
+            {/* ==================================================================
+                FIELD 3: COUNTRY NAME (+ INDIA STATES / UNION TERRITORIES)
+                ================================================================== */}
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="sankalpam-country"
+                  className="text-xs sm:text-sm font-serif font-bold uppercase tracking-wider text-[#f5d77f] flex items-center gap-2"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#e5a93b]" />
+                  <span>3. Country Name</span>
+                </label>
+                {selectedCountry && (
+                  <span className="inline-flex items-center gap-1 text-xs text-[#10b981] font-serif font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>
+                      {selectedCountry}
+                      {selectedCountry === 'India' && selectedState ? ` • ${selectedState}` : ''}
+                    </span>
+                  </span>
+                )}
+              </div>
+
+              <div className={`grid grid-cols-1 gap-3 ${selectedCountry === 'India' ? 'sm:grid-cols-2' : ''}`}>
+                {/* Country Custom Searchable Dropdown (Matches Gotram UI) */}
+                <div className="relative" ref={countryBoxRef}>
+                  <div
+                    onClick={() => {
+                      setIsCountryDropdownOpen(true);
+                      setIsGotraDropdownOpen(false);
+                      setIsDirectSearchOpen(false);
+                      setIsStateDropdownOpen(false);
+                    }}
+                    className={`w-full min-h-[52px] rounded-2xl bg-[#0f0204] border-2 px-4 py-2.5 flex items-center justify-between cursor-pointer transition-all ${
+                      selectedCountry
+                        ? 'border-[#ffe18d] shadow-[0_0_20px_rgba(245,215,127,0.25)]'
+                        : 'border-[#d4af37]/45 hover:border-[#ffe18d] focus-within:border-[#ffe18d]'
+                    }`}
+                  >
+                    <div className="flex-1 flex items-center gap-2.5">
+                      <Globe className="w-4 h-4 text-[#e5a93b] shrink-0" />
+                      <input
+                        id="sankalpam-country"
+                        type="text"
+                        value={countrySearch}
+                        onChange={(e) => {
+                          setCountrySearch(e.target.value);
+                          setIsCountryDropdownOpen(true);
+                          if (selectedCountry && e.target.value !== selectedCountry) {
+                            setSelectedCountry('');
+                            setSelectedState('');
+                            setStateSearch('');
+                          }
+                        }}
+                        onFocus={() => {
+                          setIsCountryDropdownOpen(true);
+                          setIsGotraDropdownOpen(false);
+                          setIsDirectSearchOpen(false);
+                          setIsStateDropdownOpen(false);
+                        }}
+                        placeholder="Search or select Country..."
+                        className="w-full bg-transparent text-sm sm:text-base text-white placeholder:text-[#a88267]/60 outline-none font-serif"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {selectedCountry ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedCountry('');
+                            setCountrySearch('');
+                            setSelectedState('');
+                            setStateSearch('');
+                            setStatusMsg(null);
+                          }}
+                          title="Clear Country"
+                          className="p-1 rounded-full hover:bg-[#3d0d16] text-[#e8cda2]/70 hover:text-white transition-colors cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-[#f7d885]/80 font-sans hidden sm:inline">
+                          {MAIN_COUNTRIES.length} Countries
+                        </span>
+                      )}
+                      <ChevronDown className="w-4 h-4 text-[#e5a93b]" />
+                    </div>
+                  </div>
+
+                  {isCountryDropdownOpen && (
+                    <div className="absolute bottom-[60px] left-0 right-0 z-50 rounded-2xl bg-[#1d0408] border-2 border-[#d4af37] shadow-[0_-15px_50px_rgba(0,0,0,0.95)] max-h-72 overflow-hidden flex flex-col">
+                      <div className="px-3 pt-3 pb-2 text-[11px] text-[#e8cda2]/70 font-sans flex items-center justify-between border-b border-[#d4af37]/20 shrink-0">
+                        <span>✦ Select your Country below:</span>
+                        <button
+                          type="button"
+                          onClick={() => setIsCountryDropdownOpen(false)}
+                          className="text-stone-400 hover:text-white p-0.5 cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="p-3 pt-2 space-y-1 overflow-y-auto flex-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#e5a93b] block px-2">
+                          Main Countries ({filteredCountries.length})
+                        </span>
+                        {filteredCountries.map((country, idx) => (
+                          <button
+                            key={country}
+                            type="button"
+                            onClick={() => {
+                              if (selectedCountry === country) {
+                                setSelectedCountry('');
+                                setCountrySearch('');
+                                setSelectedState('');
+                                setStateSearch('');
+                              } else {
+                                setSelectedCountry(country);
+                                setCountrySearch(country);
+                                setIsCountryDropdownOpen(false);
+                                if (country !== 'India') {
+                                  setSelectedState('');
+                                  setStateSearch('');
+                                }
+                              }
+                              setStatusMsg(null);
+                            }}
+                            className={`w-full py-2.5 px-3 rounded-xl text-left flex items-center justify-between text-xs sm:text-sm transition-all cursor-pointer ${
+                              selectedCountry === country
+                                ? 'bg-[#5a1523] text-[#ffe89e] font-bold border border-[#d4af37]'
+                                : 'text-stone-200 hover:bg-[#340911] hover:text-[#fff4d1]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="w-6 h-6 rounded-full bg-[#120204] border border-[#d4af37]/40 flex items-center justify-center text-[10px] font-bold text-[#e5a93b] shrink-0">
+                                {idx + 1}
+                              </span>
+                              <span className="font-serif tracking-wide">{country}</span>
+                            </div>
+                            {selectedCountry === country && (
+                              <CheckCircle2 className="w-4 h-4 text-[#10b981] shrink-0" />
+                            )}
+                          </button>
+                        ))}
+                        {filteredCountries.length === 0 && (
+                          <div className="py-2 text-center text-xs text-stone-400">
+                            No matching country found.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* State / Union Territory Custom Searchable Dropdown (shown only when India is selected) */}
+                {selectedCountry === 'India' && (
+                  <div className="relative" ref={stateBoxRef}>
+                    <div
+                      onClick={() => {
+                        setIsStateDropdownOpen(true);
+                        setIsGotraDropdownOpen(false);
+                        setIsDirectSearchOpen(false);
+                        setIsCountryDropdownOpen(false);
+                      }}
+                      className={`w-full min-h-[52px] rounded-2xl bg-[#0f0204] border-2 px-4 py-2.5 flex items-center justify-between cursor-pointer transition-all ${
+                        selectedState
+                          ? 'border-[#ffe18d] shadow-[0_0_20px_rgba(245,215,127,0.25)]'
+                          : 'border-[#d4af37]/45 hover:border-[#ffe18d] focus-within:border-[#ffe18d]'
+                      }`}
+                    >
+                      <div className="flex-1 flex items-center gap-2.5">
+                        <MapPin className="w-4 h-4 text-[#e5a93b] shrink-0" />
+                        <input
+                          id="sankalpam-state"
+                          type="text"
+                          value={stateSearch}
+                          onChange={(e) => {
+                            setStateSearch(e.target.value);
+                            setIsStateDropdownOpen(true);
+                            if (selectedState && e.target.value !== selectedState) {
+                              setSelectedState('');
+                            }
+                          }}
+                          onFocus={() => {
+                            setIsStateDropdownOpen(true);
+                            setIsGotraDropdownOpen(false);
+                            setIsDirectSearchOpen(false);
+                            setIsCountryDropdownOpen(false);
+                          }}
+                          placeholder="Search or select State..."
+                          className="w-full bg-transparent text-sm sm:text-base text-white placeholder:text-[#a88267]/60 outline-none font-serif"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {selectedState ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedState('');
+                              setStateSearch('');
+                              setStatusMsg(null);
+                            }}
+                            title="Clear State"
+                            className="p-1 rounded-full hover:bg-[#3d0d16] text-[#e8cda2]/70 hover:text-white transition-colors cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-[#f7d885]/80 font-sans hidden sm:inline">
+                            {INDIA_STATES.length} States
+                          </span>
+                        )}
+                        <ChevronDown className="w-4 h-4 text-[#e5a93b]" />
+                      </div>
+                    </div>
+
+                    {isStateDropdownOpen && (
+                      <div className="absolute bottom-[60px] left-0 right-0 z-50 rounded-2xl bg-[#1d0408] border-2 border-[#d4af37] shadow-[0_-15px_50px_rgba(0,0,0,0.95)] max-h-72 overflow-hidden flex flex-col">
+                        <div className="px-3 pt-3 pb-2 text-[11px] text-[#e8cda2]/70 font-sans flex items-center justify-between border-b border-[#d4af37]/20 shrink-0">
+                          <span>✦ Select your State below:</span>
+                          <button
+                            type="button"
+                            onClick={() => setIsStateDropdownOpen(false)}
+                            className="text-stone-400 hover:text-white p-0.5 cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="p-3 pt-2 space-y-1 overflow-y-auto flex-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#e5a93b] block px-2">
+                            India States ({filteredIndiaStates.length})
+                          </span>
+                          {filteredIndiaStates.map((stateName, idx) => (
+                            <button
+                              key={stateName}
+                              type="button"
+                              onClick={() => {
+                                if (selectedState === stateName) {
+                                  setSelectedState('');
+                                  setStateSearch('');
+                                } else {
+                                  setSelectedState(stateName);
+                                  setStateSearch(stateName);
+                                  setIsStateDropdownOpen(false);
+                                }
+                                setStatusMsg(null);
+                              }}
+                              className={`w-full py-2.5 px-3 rounded-xl text-left flex items-center justify-between text-xs sm:text-sm transition-all cursor-pointer ${
+                                selectedState === stateName
+                                  ? 'bg-[#5a1523] text-[#ffe89e] font-bold border border-[#d4af37]'
+                                  : 'text-stone-200 hover:bg-[#340911] hover:text-[#fff4d1]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="w-6 h-6 rounded-full bg-[#120204] border border-[#d4af37]/40 flex items-center justify-center text-[10px] font-bold text-[#e5a93b] shrink-0">
+                                  {idx + 1}
+                                </span>
+                                <span className="font-serif tracking-wide">{stateName}</span>
+                              </div>
+                              {selectedState === stateName && (
+                                <CheckCircle2 className="w-4 h-4 text-[#10b981] shrink-0" />
+                              )}
+                            </button>
+                          ))}
+                          {filteredIndiaStates.length === 0 && (
+                            <div className="py-2 text-center text-xs text-stone-400">
+                              No matching state found.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Status Feedback Notice */}
             {statusMsg && (
               <div
@@ -834,21 +1182,36 @@ export default function SacredGotramSankalpamWizard() {
             <div className="pt-2">
               <button
                 type="submit"
-                disabled={isSubmitting || !selectedGotra || !selectedSankethanamam}
+                disabled={
+                  isSubmitting ||
+                  !selectedGotra ||
+                  !selectedSankethanamam ||
+                  !selectedCountry ||
+                  (selectedCountry === 'India' && !selectedState)
+                }
                 className={`relative w-full h-14 rounded-full font-serif font-bold text-base tracking-wide flex items-center justify-center gap-2 cursor-pointer transition-all duration-300 overflow-hidden group shadow-lg ${
-                  selectedGotra && selectedSankethanamam
+                  selectedGotra &&
+                  selectedSankethanamam &&
+                  selectedCountry &&
+                  (selectedCountry !== 'India' || selectedState)
                     ? 'text-[#200508] hover:brightness-110 active:scale-[0.99] shadow-[0_10px_35px_rgba(229,169,59,0.6),0_0_20px_rgba(255,225,141,0.4)]'
                     : 'text-stone-400 bg-[#28080e] border border-[#d4af37]/20 cursor-not-allowed opacity-75'
                 }`}
                 style={
-                  selectedGotra && selectedSankethanamam
+                  selectedGotra &&
+                  selectedSankethanamam &&
+                  selectedCountry &&
+                  (selectedCountry !== 'India' || selectedState)
                     ? { background: 'linear-gradient(135deg, #fff3c9 0%, #f6c343 45%, #d48b17 100%)' }
                     : {}
                 }
               >
-                {selectedGotra && selectedSankethanamam && (
-                  <div className="absolute inset-0 w-1/2 h-full bg-white/20 skew-x-12 -translate-x-full group-hover:translate-x-[300%] transition-transform duration-1000 pointer-events-none" />
-                )}
+                {selectedGotra &&
+                  selectedSankethanamam &&
+                  selectedCountry &&
+                  (selectedCountry !== 'India' || selectedState) && (
+                    <div className="absolute inset-0 w-1/2 h-full bg-white/20 skew-x-12 -translate-x-full group-hover:translate-x-[300%] transition-transform duration-1000 pointer-events-none" />
+                  )}
                 <span>🪔</span>
                 <span>
                   {isSubmitting
@@ -965,7 +1328,7 @@ export default function SacredGotramSankalpamWizard() {
       )}
 
       {/* Footer */}
-      <footer className="relative z-10 w-full py-4 text-center text-xs text-[#e8cda2]/60 border-t border-[#d4af37]/20 bg-[#0a0102]">
+      <footer className="relative z-0 w-full py-4 text-center text-xs text-[#e8cda2]/60 border-t border-[#d4af37]/20 bg-[#0a0102]">
         <p className="font-serif">
           Om Sri Vasavi Kanyaka Parameswaryai Namaha 🪔 Penugonda Kshetram, Andhra Pradesh
         </p>

@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { X, LogOut, Shield, Building2, Coins, User as UserIcon } from 'lucide-react';
+import { X, LogOut, Shield, Building2, Coins, Trophy, User as UserIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import {
   IconSanctumHome,
@@ -26,6 +26,7 @@ import { calculateDevoteeMedals } from '@/lib/medals';
 import { UserRoleType } from '@/lib/types';
 import { useLanguage } from '@/lib/language-context';
 import { isSuperAdminUser, isTempleAdminUser, isFinanceAdminUser } from '@/lib/rbac';
+import { useLeaderboardVisibility } from '@/lib/feature-flags';
 
 interface MobileAppDrawerProps {
   isOpen: boolean;
@@ -34,6 +35,15 @@ interface MobileAppDrawerProps {
   onSwitchUser?: (role: UserRoleType) => void;
   isDarkMode?: boolean;
   onToggleDarkMode?: () => void;
+}
+
+function IconLeaderboardTrophy({ size = 22, active = false }: { size?: number; active?: boolean }) {
+  return (
+    <Trophy
+      style={{ width: size - 3, height: size - 3 }}
+      className={active ? 'text-amber-200' : 'text-amber-600 dark:text-amber-400'}
+    />
+  );
 }
 
 export default function MobileAppDrawer({
@@ -45,6 +55,7 @@ export default function MobileAppDrawer({
   const router = useRouter();
   const { user, activeRole, switchActiveRole, logout } = useAuth();
   const { t } = useLanguage();
+  const { isVisible: leaderboardVisible } = useLeaderboardVisibility();
   const medalProgress = calculateDevoteeMedals(MOCK_DONATIONS);
 
   const isSuperAdmin = isSuperAdminUser(user?.mobile, user?.email);
@@ -70,6 +81,9 @@ export default function MobileAppDrawer({
     { name: 'Devotee Home', href: '/devotee/dashboard', icon: IconSanctumHome },
     { name: 'My Donations', href: '/devotee/donations', icon: IconSacredDonateFAB },
     { name: 'Devotee Rewards', href: '/devotee/rewards', icon: IconDevoteeMedal },
+    ...(leaderboardVisible
+      ? [{ name: 'Leaderboard', href: '/devotee/leaderboard', icon: IconLeaderboardTrophy }]
+      : []),
     { name: 'My Receipts', href: '/devotee/receipts', icon: IconPalmleafScroll },
     {
       name: 'Donation Analytics',

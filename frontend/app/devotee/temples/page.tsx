@@ -1,13 +1,33 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { MOCK_TEMPLES } from '@/lib/mock-data';
+import { templeService } from '@/lib/supabase-service';
+import { Temple } from '@/lib/types';
 import TempleCard3D from '@/components/3d/TempleCard3D';
-import { Building2, Flame } from 'lucide-react';
+import { Flame } from 'lucide-react';
 import { useLanguage } from '@/lib/language-context';
 
 export default function DevoteeSupportedTemplesPage() {
   const { t } = useLanguage();
+  const [temples, setTemples] = useState<Temple[]>(MOCK_TEMPLES);
+
+  useEffect(() => {
+    let isMounted = true;
+    templeService
+      .getAllTemples()
+      .then((all) => {
+        if (isMounted && all && all.length > 0) {
+          setTemples(all);
+        }
+      })
+      .catch((err) => {
+        console.warn('[My Temples] Failed to load live temples:', err);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto font-sans">
@@ -28,8 +48,8 @@ export default function DevoteeSupportedTemplesPage() {
 
       {/* 3D TEMPLE CARDS GRID WITH HOVER MOTION & AMBIENT GLOW */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {MOCK_TEMPLES.slice(0, 1).map((t) => (
-          <TempleCard3D key={t.id} temple={t} />
+        {temples.map((temple) => (
+          <TempleCard3D key={temple.id} temple={temple} />
         ))}
       </div>
     </div>

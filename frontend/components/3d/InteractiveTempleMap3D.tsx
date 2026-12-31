@@ -1,17 +1,55 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { MOCK_TEMPLES } from '@/lib/mock-data';
+import { templeService } from '@/lib/supabase-service';
+import { Temple } from '@/lib/types';
 import { MapPin, ShieldCheck, Heart, ArrowRight, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 
-export default function InteractiveTempleMap3D() {
-  const [selectedTemple, setSelectedTemple] = useState(MOCK_TEMPLES[0]);
+const MAP_NODE_COORDS = [
+  { x: '46%', y: '72%' },
+  { x: '62%', y: '56%' },
+  { x: '34%', y: '58%' },
+  { x: '52%', y: '38%' },
+  { x: '42%', y: '26%' },
+  { x: '64%', y: '32%' },
+];
 
-  // Positions on stylized 3D India Map matrix
-  const templeMapNodes = [
-    { temple: MOCK_TEMPLES[0], x: '46%', y: '72%', label: 'Penugonda (AP)' },
-  ];
+export default function InteractiveTempleMap3D() {
+  const [temples, setTemples] = useState<Temple[]>(MOCK_TEMPLES);
+  const [selectedTemple, setSelectedTemple] = useState<Temple>(MOCK_TEMPLES[0]);
+
+  useEffect(() => {
+    let isMounted = true;
+    templeService
+      .getAllTemples()
+      .then((all) => {
+        if (isMounted && all && all.length > 0) {
+          setTemples(all);
+          setSelectedTemple((prev) => all.find((t) => t.id === prev.id) || all[0]);
+        }
+      })
+      .catch((err) => {
+        console.warn('[Temple Map] Failed to load live temples:', err);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Dynamically plot every live temple from Supabase on the stylized India Map
+  const templeMapNodes = useMemo(() => {
+    return temples.map((temple, idx) => {
+      const coord = MAP_NODE_COORDS[idx % MAP_NODE_COORDS.length];
+      return {
+        temple,
+        x: coord.x,
+        y: coord.y,
+        label: temple.city ? `${temple.city}${temple.state ? ` (${temple.state.slice(0, 2).toUpperCase()})` : ''}` : temple.name,
+      };
+    });
+  }, [temples]);
 
   return (
     <div className="relative w-full bg-gradient-to-b from-stone-900 via-stone-950 to-stone-900 text-white rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-devotional-gold/40 shadow-2xl overflow-hidden">
@@ -115,7 +153,7 @@ export default function InteractiveTempleMap3D() {
 
             <div className="pt-2 flex gap-2">
               <Link
-                href={`/temples/${selectedTemple.id}`}
+                href={`/temples?search=${encodeURIComponent(selectedTemple.name)}`}
                 className="flex-1 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-300 font-bold text-center transition-colors"
               >
                 View Shrine

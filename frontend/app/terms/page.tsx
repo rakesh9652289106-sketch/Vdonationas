@@ -7,12 +7,12 @@ export default function TermsPage() {
         <h1 className="text-3xl font-serif font-bold text-devotional-maroon dark:text-amber-400">
           Terms & Conditions of Service
         </h1>
-        <p className="text-xs text-stone-500 mt-1">Requirement #84 Compliance</p>
+        <p className="text-xs text-stone-500 mt-1">Sri Vasavi Kanyaka Parameswari Matha Devasthanam Trust</p>
       </div>
 
       <div className="space-y-4 text-xs leading-relaxed">
         <p>
-          By accessing the VD multi-temple digital donation platform, you agree to these terms. All digital offerings made to participating temple devasthanams are final and subject to server verification.
+          By accessing the Sri Vasavi Kanyaka Parameswari Matha multi-temple digital donation platform, you agree to these terms. All digital offerings made to participating temple devasthanams are final and subject to server verification.
         </p>
         <h3 className="font-serif font-bold text-sm text-stone-900 dark:text-stone-100">1. Verification & Receipts</h3>
         <p>

@@ -20,10 +20,12 @@ const TempleGopuram3D = dynamic(
 );
 import PanchangamCalculator from '@/components/devotional/PanchangamCalculator';
 import MobileHomeScreen from '@/components/mobile/MobileHomeScreen';
-import { MEDAL_TIERS, MedalTier } from '@/lib/medals';
+import { MEDAL_TIERS, MedalTier, calculateDevoteeMedals } from '@/lib/medals';
+import { MOCK_DONATIONS } from '@/lib/mock-data';
 import { useLanguage } from '@/lib/language-context';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
 import { useAuth } from '@/lib/auth-context';
+import { useDarshanPortalVisibility } from '@/lib/feature-flags';
 import { getInitiatives } from '@/lib/initiatives-data';
 import { adminService } from '@/lib/supabase-service';
 import {
@@ -33,18 +35,19 @@ import {
   Award,
   Flower2,
   Video,
-  Repeat,
 } from 'lucide-react';
 
 export default function HomePage() {
   const router = useRouter();
   const { isAuthenticated, isHydrated, login, exploreAsGuest } = useAuth();
+  const { isVisible: darshanPortalVisible } = useDarshanPortalVisibility();
   const { t } = useLanguage();
   const { showAlert } = useConfirmAlert();
 
   const [showDevaAI, setShowDevaAI] = useState(false);
   const [selectedMedal, setSelectedMedal] = useState<MedalTier | null>(null);
   const [showVirtualDarshan, setShowVirtualDarshan] = useState(false);
+  const medalProgress = calculateDevoteeMedals(MOCK_DONATIONS);
 
   // Auth Guard: Devotee must be logged in to access the Home Page.
   // Unauthenticated users are redirected immediately to complete their Sankalpam or to /login.
@@ -217,8 +220,8 @@ export default function HomePage() {
       <div className="hidden md:block pb-16 bg-[#FAF7F2] dark:bg-stone-950 text-stone-900 dark:text-stone-100 font-sans">
 
 
-        {/* 1. HERO SECTION (MATCHING USER SCREENSHOT EXACTLY) */}
-        <section className="relative overflow-hidden bg-gradient-to-b from-[#140608] via-[#1a080c] to-[#0c0304] text-white py-12 md:py-16 border-b border-amber-500/20">
+        {/* 1. HERO SECTION (FULL-VIEWPORT ABOVE THE FOLD) */}
+        <section className="relative overflow-hidden bg-gradient-to-b from-[#140608] via-[#1a080c] to-[#0c0304] text-white min-h-[calc(100vh-65px)] flex items-center py-8 md:py-10 border-b border-amber-500/20">
           {/* Subtle cosmic stardust grid */}
           <div 
             className="absolute inset-0 opacity-15 pointer-events-none"
@@ -228,7 +231,7 @@ export default function HomePage() {
             }}
           />
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             {/* Left Content Column */}
             <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
               {/* Sacred Divine Presence Badge */}
@@ -259,18 +262,14 @@ export default function HomePage() {
                 >
                   <Heart className="w-4 h-4 fill-[#301103] text-[#301103]" /> Offer Seva Now
                 </a>
-                <Link
-                  href="/darshan"
-                  className="px-5 py-3.5 rounded-2xl bg-[#0e7456] hover:bg-[#128a67] text-white font-serif font-bold text-xs shadow-md transition-all flex items-center gap-2 border border-emerald-400/40 hover:scale-105 cursor-pointer"
-                >
-                  <Video className="w-4 h-4 text-emerald-200" /> 📹 Live 3D Virtual Darshan Portal
-                </Link>
-                <Link
-                  href="/donate/recurring"
-                  className="px-5 py-3.5 rounded-2xl bg-stone-950/80 text-amber-300 border border-amber-500/50 font-serif font-bold text-xs hover:bg-stone-900 transition-colors flex items-center gap-2"
-                >
-                  <Repeat className="w-4 h-4 text-amber-400" /> Monthly Autopay Seva
-                </Link>
+                {darshanPortalVisible && (
+                  <Link
+                    href="/darshan"
+                    className="px-5 py-3.5 rounded-2xl bg-[#0e7456] hover:bg-[#128a67] text-white font-serif font-bold text-xs shadow-md transition-all flex items-center gap-2 border border-emerald-400/40 hover:scale-105 cursor-pointer"
+                  >
+                    <Video className="w-4 h-4 text-emerald-200" /> Live 3D Virtual Darshan Portal
+                  </Link>
+                )}
               </div>
 
               {/* Quick Stats Bar */}
@@ -280,7 +279,7 @@ export default function HomePage() {
                     {dbStats.totalRaised ? `₹${(dbStats.totalRaised / 10000000).toFixed(1)} Cr+` : '₹4.8 Cr+'}
                   </span>
                   <span className="text-[10px] text-stone-400 uppercase tracking-wider font-semibold">
-                    ₹4.8 CR+ OFFERED
+                    TOTAL OFFERED
                   </span>
                 </div>
                 <div>
@@ -294,7 +293,7 @@ export default function HomePage() {
                     {dbStats.totalDonors ? `${(dbStats.totalDonors / 1000).toFixed(1)}K+` : '1.2L+'}
                   </span>
                   <span className="text-[10px] text-stone-400 uppercase tracking-wider font-semibold">
-                    1.2L+ DEVOTEES
+                    SACRED DEVOTEES
                   </span>
                 </div>
               </div>
@@ -313,98 +312,156 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 2. INNER SACRED SANCTUM & SEVAS CONTINUATION */}
-        <div id="interactive-sections" className="space-y-16 mt-12">
-          {/* 2.1 RAISED 3D GOLD DONATION CARD & SWARNA HUNDI */}
-          <section id="donate-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <div className="text-center space-y-2 max-w-2xl mx-auto">
-              <span className="inline-flex items-center gap-1.5 text-devotional-saffron text-xs font-bold uppercase tracking-wider">
-                <Flame className="w-4 h-4 text-devotional-saffron animate-pulse" /> {t('sevaHeaderBadge')}
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-serif font-bold text-devotional-maroon dark:text-amber-400">
-                {t('sevaHeaderTitle')}
-              </h2>
-            </div>
+        {/* DESKTOP STICKY SECTION QUICK-JUMP BAR */}
+        <nav
+          aria-label="Sanctuary Sections"
+          className="sticky top-0 z-30 bg-[#FAF7F2]/95 dark:bg-stone-950/95 backdrop-blur-md border-b border-amber-300/40 dark:border-stone-800 shadow-xs"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-center gap-2 overflow-x-auto no-scrollbar">
+            {[
+              { href: '#donate-section', label: '🪔 Swarna Hundi' },
+              { href: '#panchangam-section', label: '📅 Panchangam' },
+              { href: '#seva-categories', label: '🌺 Seva Offerings' },
+              { href: '#navagraha-section', label: '🪐 Navagraha 3D' },
+              { href: '#gopuram-section', label: '🛕 Temple 3D' },
+              { href: '#heritage-section', label: '📜 Arya Vysya Heritage' },
+              { href: '#medals-section', label: '🏅 Medals' },
+              { href: '#shrines-section', label: '🗺️ Shrines' },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-white dark:bg-stone-900 border border-amber-300/60 dark:border-stone-700 text-devotional-maroon dark:text-amber-300 hover:bg-amber-100/80 dark:hover:bg-stone-800 hover:border-devotional-gold transition-all shadow-2xs"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </nav>
 
-            <VasaviDonationCard3D />
+        {/* 2. INNER SACRED SANCTUM & SEVAS CONTINUATION */}
+        <div id="interactive-sections" className="divide-y divide-amber-200/50 dark:divide-stone-800/70">
+          {/* 2.1 RAISED 3D GOLD DONATION CARD & SWARNA HUNDI */}
+          <section id="donate-section" className="scroll-section scroll-mt-16 py-8 lg:py-10 bg-[#FAF7F2] dark:bg-stone-950">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+              <div className="text-center space-y-1 max-w-2xl mx-auto">
+                <span className="inline-flex items-center gap-1.5 text-devotional-saffron text-xs font-bold uppercase tracking-wider">
+                  <Flame className="w-4 h-4 text-devotional-saffron animate-pulse" /> {t('sevaHeaderBadge')}
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-devotional-maroon dark:text-amber-400">
+                  {t('sevaHeaderTitle')}
+                </h2>
+              </div>
+
+              <VasaviDonationCard3D />
+            </div>
           </section>
 
           {/* 2.2 SMART DAILY PANCHANGAM & MUHURTHAM CALCULATOR */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <PanchangamCalculator />
+          <section id="panchangam-section" className="scroll-section scroll-mt-16 py-12 lg:py-14 bg-white/75 dark:bg-stone-900/40">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <PanchangamCalculator />
+            </div>
           </section>
 
-          {/* 2.3 7 PREMIUM 3D PERSPECTIVE SEVA CATEGORIES */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="text-center space-y-2 max-w-2xl mx-auto">
-              <span className="inline-flex items-center gap-1 text-devotional-saffron text-xs font-bold uppercase tracking-wider">
-                <Flower2 className="w-4 h-4" /> {t('sacredSevaHeader')}
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-serif font-bold text-devotional-maroon dark:text-amber-400">
-                {t('chooseDevotionalService')}
-              </h2>
-            </div>
+          {/* 2.3 7 PREMIUM 3D PERSPECTIVE SEVA CATEGORIES (Balanced 3x2 + Full-Width Featured) */}
+          <section id="seva-categories" className="scroll-section scroll-mt-16 py-12 lg:py-14 bg-[#FAF7F2] dark:bg-stone-950">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+              <div className="text-center space-y-2 max-w-2xl mx-auto">
+                <span className="inline-flex items-center gap-1 text-devotional-saffron text-xs font-bold uppercase tracking-wider">
+                  <Flower2 className="w-4 h-4" /> {t('sacredSevaHeader')}
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-serif font-bold text-devotional-maroon dark:text-amber-400">
+                  {t('chooseDevotionalService')}
+                </h2>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {sevaCategories.map((cat) => (
-                <SevaCategoryCard3D
-                  key={cat.id}
-                  icon={cat.icon}
-                  title={cat.title}
-                  subtitle={cat.subtitle}
-                  desc={cat.desc}
-                  amount={cat.amount}
-                  href={`/donate?seva=${cat.id}&amount=${cat.rawAmount}`}
-                  onSelect={() => {
-                    router.push(`/donate?seva=${cat.id}&amount=${cat.rawAmount}`);
-                  }}
-                />
-              ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {sevaCategories.slice(0, 6).map((cat) => (
+                  <SevaCategoryCard3D
+                    key={cat.id}
+                    icon={cat.icon}
+                    title={cat.title}
+                    subtitle={cat.subtitle}
+                    desc={cat.desc}
+                    amount={cat.amount}
+                    href={`/donate?seva=${cat.id}&amount=${cat.rawAmount}`}
+                    onSelect={() => {
+                      router.push(`/donate?seva=${cat.id}&amount=${cat.rawAmount}`);
+                    }}
+                  />
+                ))}
+                {sevaCategories[6] && (
+                  <div className="sm:col-span-2 lg:col-span-3">
+                    <SevaCategoryCard3D
+                      icon={sevaCategories[6].icon}
+                      title={sevaCategories[6].title}
+                      subtitle={sevaCategories[6].subtitle}
+                      desc={sevaCategories[6].desc}
+                      amount={sevaCategories[6].amount}
+                      href={`/donate?seva=${sevaCategories[6].id}&amount=${sevaCategories[6].rawAmount}`}
+                      onSelect={() => {
+                        router.push(`/donate?seva=${sevaCategories[6].id}&amount=${sevaCategories[6].rawAmount}`);
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
             </div>
           </section>
 
           {/* 2.4 3D INTERACTIVE NAVAGRAHA PLANETARY CHAKRA */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <NavagrahaYantra3D />
+          <section id="navagraha-section" className="scroll-section scroll-mt-16 py-12 lg:py-14 bg-white/75 dark:bg-stone-900/40">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <NavagrahaYantra3D />
+            </div>
           </section>
 
           {/* 2.5 3D TEMPLE GOPURAM ARCHITECTURE EXPLORER */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <TempleGopuram3D />
+          <section id="gopuram-section" className="scroll-section scroll-mt-16 py-12 lg:py-14 bg-[#FAF7F2] dark:bg-stone-950">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <TempleGopuram3D />
+            </div>
           </section>
 
           {/* 2.6 ARYA VYSYA HERITAGE 3D EXPERIENCE */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <AryaVysyaHeritage3D />
+          <section id="heritage-section" className="scroll-section scroll-mt-16 py-12 lg:py-14 bg-white/75 dark:bg-stone-900/40">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <AryaVysyaHeritage3D />
+            </div>
           </section>
 
           {/* 2.7 3D DEVOTEE MEDAL SYSTEM SHOWCASE */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="text-center space-y-2 max-w-2xl mx-auto">
-              <span className="inline-flex items-center gap-1 text-devotional-saffron text-xs font-bold uppercase tracking-wider">
-                <Award className="w-4 h-4" /> SACRED SEVA MILESTONES
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-serif font-bold text-devotional-maroon dark:text-amber-400">
-                3D Devotee Medal & Achievement System
-              </h2>
-            </div>
+          <section id="medals-section" className="scroll-section scroll-mt-16 py-12 lg:py-14 bg-[#FAF7F2] dark:bg-stone-950">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+              <div className="text-center space-y-2 max-w-2xl mx-auto">
+                <span className="inline-flex items-center gap-1 text-devotional-saffron text-xs font-bold uppercase tracking-wider">
+                  <Award className="w-4 h-4" /> SACRED SEVA MILESTONES
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-serif font-bold text-devotional-maroon dark:text-amber-400">
+                  3D Devotee Medal & Achievement System
+                </h2>
+              </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-              {MEDAL_TIERS.map((tier) => (
-                <Medal3DCard
-                  key={tier.id}
-                  tier={tier}
-                  isUnlocked={true}
-                  userTotalDonated={25000}
-                  onClick={() => setSelectedMedal(tier)}
-                />
-              ))}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                {MEDAL_TIERS.map((tier) => (
+                  <Medal3DCard
+                    key={tier.id}
+                    tier={tier}
+                    isUnlocked={medalProgress.lifetimeSuccessfulTotal >= tier.minAmount}
+                    userTotalDonated={medalProgress.lifetimeSuccessfulTotal}
+                    onClick={() => setSelectedMedal(tier)}
+                  />
+                ))}
+              </div>
             </div>
           </section>
 
           {/* 2.8 INTERACTIVE 3D TEMPLE NETWORK MAP */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <InteractiveTempleMap3D />
+          <section id="shrines-section" className="scroll-section scroll-mt-16 py-12 lg:py-14 bg-white/75 dark:bg-stone-900/40">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <InteractiveTempleMap3D />
+            </div>
           </section>
         </div>
       </div>
@@ -413,10 +470,10 @@ export default function HomePage() {
       {selectedMedal && (
         <MedalDetailModal
           tier={selectedMedal}
-          isUnlocked={true}
-          userTotalDonated={25000}
-          donationCount={12}
-          templesCount={1}
+          isUnlocked={medalProgress.lifetimeSuccessfulTotal >= selectedMedal.minAmount}
+          userTotalDonated={medalProgress.lifetimeSuccessfulTotal}
+          donationCount={medalProgress.successfulDonationCount}
+          templesCount={medalProgress.supportedTemplesCount}
           onClose={() => setSelectedMedal(null)}
         />
       )}

@@ -2,8 +2,13 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Settings, ShieldCheck, Flame, Landmark, Eye, EyeOff, ExternalLink } from 'lucide-react';
-import { useGopuramExplorerVisibility } from '@/lib/feature-flags';
+import { Settings, ShieldCheck, Flame, Landmark, Eye, EyeOff, ExternalLink, Trophy, Video } from 'lucide-react';
+import {
+  useGopuramExplorerVisibility,
+  useLeaderboardVisibility,
+  useAartiThaliVisibility,
+  useDarshanPortalVisibility,
+} from '@/lib/feature-flags';
 import { useLanguage } from '@/lib/language-context';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
 
@@ -14,6 +19,9 @@ export default function SaasSettingsPage() {
   const [razorpayKey, setRazorpayKey] = useState('rzp_live_10928301982');
   const [phonePeKey, setPhonePeKey] = useState('M10293849102');
   const { isVisible: gopuramVisible, setVisibility: setGopuramVisible } = useGopuramExplorerVisibility();
+  const { isVisible: leaderboardVisible, setVisibility: setLeaderboardVisible } = useLeaderboardVisibility();
+  const { isVisible: aartiThaliVisible, setVisibility: setAartiThaliVisible } = useAartiThaliVisibility();
+  const { isVisible: darshanPortalVisible, setVisibility: setDarshanPortalVisible } = useDarshanPortalVisibility();
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,6 +120,189 @@ export default function SaasSettingsPage() {
           </div>
         </div>
 
+        {/* SEVA LEADERBOARD ACCESS CONTROLS */}
+        <div className="bg-white dark:bg-stone-900 p-8 rounded-3xl border-2 border-devotional-gold/40 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:border-amber-400 transition-all">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Trophy className="w-5 h-5 text-devotional-saffron" />
+              <h3 className="font-serif font-bold text-lg text-stone-900 dark:text-stone-100">
+                Seva Leaderboard (Public Devotee Access)
+              </h3>
+              <span className={`text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full border ${
+                leaderboardVisible
+                  ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                  : 'bg-rose-500/10 text-rose-600 border-rose-500/30'
+              }`}>
+                {leaderboardVisible ? 'Live to Public' : 'Hidden from Users'}
+              </span>
+            </div>
+            <p className="text-xs text-stone-500 dark:text-stone-400 max-w-2xl">
+              Turn the monthly Seva Leaderboard (India states &amp; Other Countries) on or off for devotees in the sidebar, mobile menu, and direct page route.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const nextVal = !leaderboardVisible;
+                setLeaderboardVisible(nextVal);
+                showAlert({
+                  type: 'change',
+                  title: nextVal ? 'Leaderboard Enabled for Devotees' : 'Leaderboard Hidden from Devotees',
+                  message: nextVal
+                    ? 'The Seva Leaderboard is now visible to all devotees in the menu and at /devotee/leaderboard.'
+                    : 'The Seva Leaderboard is now hidden from regular users (Super Admin preview only).',
+                });
+              }}
+              className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 border cursor-pointer shadow-md ${
+                leaderboardVisible
+                  ? 'bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-700'
+                  : 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-400 dark:border-stone-700 hover:bg-stone-300'
+              }`}
+            >
+              {leaderboardVisible ? (
+                <>
+                  <Eye className="w-4 h-4" /> Devotees Can View (ON)
+                </>
+              ) : (
+                <>
+                  <EyeOff className="w-4 h-4" /> Hidden from Devotees (OFF)
+                </>
+              )}
+            </button>
+
+            <Link
+              href="/devotee/leaderboard"
+              className="px-3.5 py-2.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-400/40 text-xs font-bold transition-all flex items-center gap-1.5"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> Preview
+            </Link>
+          </div>
+        </div>
+
+        {/* 3D KARPOORA AARTI THALI ACCESS CONTROLS */}
+        <div className="bg-white dark:bg-stone-900 p-8 rounded-3xl border-2 border-devotional-gold/40 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:border-amber-400 transition-all">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Flame className="w-5 h-5 text-devotional-saffron" />
+              <h3 className="font-serif font-bold text-lg text-stone-900 dark:text-stone-100">
+                Wave 3D Interactive Karpoora Aarti Thali
+              </h3>
+              <span className={`text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full border ${
+                aartiThaliVisible
+                  ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                  : 'bg-rose-500/10 text-rose-600 border-rose-500/30'
+              }`}>
+                {aartiThaliVisible ? 'Live to Public' : 'Hidden from Users'}
+              </span>
+            </div>
+            <p className="text-xs text-stone-500 dark:text-stone-400 max-w-2xl">
+              Show or hide the interactive 3D Karpoora Aarti Thali section on the Virtual Darshan page for devotees. Super Admins always retain preview access.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const nextVal = !aartiThaliVisible;
+                setAartiThaliVisible(nextVal);
+                showAlert({
+                  type: 'change',
+                  title: nextVal ? '3D Aarti Thali Enabled for Devotees' : '3D Aarti Thali Hidden from Devotees',
+                  message: nextVal
+                    ? 'The Wave 3D Interactive Karpoora Aarti Thali is now visible to all devotees on the Darshan page.'
+                    : 'The Wave 3D Interactive Karpoora Aarti Thali is now hidden from regular users (Super Admin preview only).',
+                });
+              }}
+              className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 border cursor-pointer shadow-md ${
+                aartiThaliVisible
+                  ? 'bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-700'
+                  : 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-400 dark:border-stone-700 hover:bg-stone-300'
+              }`}
+            >
+              {aartiThaliVisible ? (
+                <>
+                  <Eye className="w-4 h-4" /> Devotees Can View (ON)
+                </>
+              ) : (
+                <>
+                  <EyeOff className="w-4 h-4" /> Hidden from Devotees (OFF)
+                </>
+              )}
+            </button>
+
+            <Link
+              href="/darshan"
+              className="px-3.5 py-2.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-400/40 text-xs font-bold transition-all flex items-center gap-1.5"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> Preview
+            </Link>
+          </div>
+        </div>
+
+        {/* LIVE 3D VIRTUAL DARSHAN PORTAL ACCESS CONTROLS */}
+        <div className="bg-white dark:bg-stone-900 p-8 rounded-3xl border-2 border-devotional-gold/40 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:border-amber-400 transition-all">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Video className="w-5 h-5 text-emerald-500" />
+              <h3 className="font-serif font-bold text-lg text-stone-900 dark:text-stone-100">
+                Live 3D Virtual Darshan Portal
+              </h3>
+              <span className={`text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full border ${
+                darshanPortalVisible
+                  ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                  : 'bg-rose-500/10 text-rose-600 border-rose-500/30'
+              }`}>
+                {darshanPortalVisible ? 'Live to Public' : 'Hidden from Users'}
+              </span>
+            </div>
+            <p className="text-xs text-stone-500 dark:text-stone-400 max-w-2xl">
+              Show or hide the Live 3D Virtual Darshan Portal button on the homepage hero and control access to the /darshan page.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const nextVal = !darshanPortalVisible;
+                setDarshanPortalVisible(nextVal);
+                showAlert({
+                  type: 'change',
+                  title: nextVal ? 'Virtual Darshan Portal Enabled' : 'Virtual Darshan Portal Hidden',
+                  message: nextVal
+                    ? 'The Live 3D Virtual Darshan Portal button and page are now visible.'
+                    : 'The Live 3D Virtual Darshan Portal button and page are now hidden.',
+                });
+              }}
+              className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 border cursor-pointer shadow-md ${
+                darshanPortalVisible
+                  ? 'bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-700'
+                  : 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-400 dark:border-stone-700 hover:bg-stone-300'
+              }`}
+            >
+              {darshanPortalVisible ? (
+                <>
+                  <Eye className="w-4 h-4" /> Devotees Can View (ON)
+                </>
+              ) : (
+                <>
+                  <EyeOff className="w-4 h-4" /> Hidden from Devotees (OFF)
+                </>
+              )}
+            </button>
+
+            <Link
+              href="/darshan"
+              className="px-3.5 py-2.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-400/40 text-xs font-bold transition-all flex items-center gap-1.5"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> Preview
+            </Link>
+          </div>
+        </div>
+
         {/* SaaS Toggle Card */}
         <div className="bg-white dark:bg-stone-900 p-8 rounded-3xl border-2 border-devotional-gold/40 shadow-2xl flex items-center justify-between hover:border-amber-400 transition-all">
           <div>
@@ -128,27 +319,6 @@ export default function SaasSettingsPage() {
             onChange={(e) => setSaasEnabled(e.target.checked)}
             className="w-6 h-6 rounded-lg accent-devotional-saffron cursor-pointer"
           />
-        </div>
-
-        {/* Tier Plans Overview */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
-          <div className="p-6 rounded-3xl bg-white dark:bg-stone-900 border-2 border-devotional-gold/40 shadow-xl space-y-2 hover:-translate-y-1.5 transition-all">
-            <span className="font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider text-[10px]">Starter Plan</span>
-            <p className="text-xl font-bold font-serif text-stone-900 dark:text-stone-100">Free / ₹0</p>
-            <p className="text-stone-500">Up to 1 Temple, 2 Admins, 100 Donations/mo</p>
-          </div>
-
-          <div className="p-6 rounded-3xl bg-amber-500/10 dark:bg-stone-900 border-2 border-amber-400 shadow-2xl space-y-2 hover:-translate-y-1.5 transition-all">
-            <span className="font-bold text-devotional-maroon dark:text-amber-300 uppercase tracking-wider text-[10px]">Professional Plan</span>
-            <p className="text-xl font-bold font-serif text-devotional-maroon dark:text-amber-300">₹4,999 / mo</p>
-            <p className="text-stone-600 dark:text-stone-300">Up to 10 Temples, Unlimited Admins & Campaigns</p>
-          </div>
-
-          <div className="p-6 rounded-3xl bg-white dark:bg-stone-900 border-2 border-devotional-gold/40 shadow-xl space-y-2 hover:-translate-y-1.5 transition-all">
-            <span className="font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider text-[10px]">Enterprise SaaS</span>
-            <p className="text-xl font-bold font-serif text-stone-900 dark:text-stone-100">Custom Trust</p>
-            <p className="text-stone-500">Unlimited Shrines, Dedicated Gateway & SLA</p>
-          </div>
         </div>
 
         {/* Gateway Credentials Form */}

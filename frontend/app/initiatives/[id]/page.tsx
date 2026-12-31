@@ -170,7 +170,7 @@ export default function InitiativeDetailPage() {
   return (
     <div className="min-h-screen bg-stone-50 dark:bg-stone-950 font-sans pb-28">
       {/* Top Back Navigation Bar */}
-      <div className="bg-white/80 dark:bg-stone-900/80 backdrop-blur-md border-b border-stone-200 dark:border-stone-800 relative md:sticky md:top-16 z-30 px-4 sm:px-8 py-3">
+      <div className="bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800 sticky top-0 z-30 px-4 sm:px-8 py-3">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <button
             type="button"

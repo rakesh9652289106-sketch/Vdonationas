@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { Language, translations } from './translations';
 
 interface LanguageContextType {
@@ -22,24 +22,24 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const setLanguage = (lang: Language) => {
+  const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang);
     localStorage.setItem('vasavi_lang', lang);
-  };
+  }, []);
 
-  const t = (key: keyof typeof translations['en']): string => {
+  const t = useCallback((key: keyof typeof translations['en']): string => {
     return translations[language][key] || translations['en'][key] || String(key);
-  };
+  }, [language]);
+
+  const value = useMemo(() => ({
+    language,
+    setLanguage,
+    t,
+    isTelugu: language === 'te',
+  }), [language, setLanguage, t]);
 
   return (
-    <LanguageContext.Provider
-      value={{
-        language,
-        setLanguage,
-        t,
-        isTelugu: language === 'te',
-      }}
-    >
+    <LanguageContext.Provider value={value}>
       {children}
     </LanguageContext.Provider>
   );

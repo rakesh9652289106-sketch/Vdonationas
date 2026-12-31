@@ -11,7 +11,7 @@ function forwardRequest(options: {
     const req = http.request(
       {
         hostname: '127.0.0.1',
-        port: 6000,
+        port: Number(process.env.BACKEND_PORT || 8000),
         path: options.path,
         method: options.method,
         headers: {

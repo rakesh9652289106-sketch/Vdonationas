@@ -24,7 +24,8 @@ import { DevotionalSelect } from '@/components/ui/DevotionalSelect';
 import { NakshatraSelect, GotraSelect } from '@/components/ui/VedicSelects';
 import { recordInitiativeDonation } from '@/lib/initiatives-data';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
-import { donationsService } from '@/lib/supabase-service';
+import { donationsService, templeService } from '@/lib/supabase-service';
+import { Temple } from '@/lib/types';
 import { useAuth } from '@/lib/auth-context';
 import { DEVOTIONAL_SEVAS, findDevotionalSeva, DevotionalSeva } from '@/lib/seva-data';
 
@@ -44,7 +45,28 @@ function DonationFormContent() {
   const matchedInitialSeva = findDevotionalSeva(initialSevaParam || initialInitiativeTitle);
 
   // Form State
+  const [temples, setTemples] = useState<Temple[]>(MOCK_TEMPLES);
   const [selectedTempleId, setSelectedTempleId] = useState(initialTempleId);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    templeService
+      .getAllTemples()
+      .then((all) => {
+        if (isMounted && all && all.length > 0) {
+          setTemples(all);
+          if (!initialTempleId || !all.some((t) => t.id === initialTempleId)) {
+            setSelectedTempleId(all[0].id);
+          }
+        }
+      })
+      .catch((err) => {
+        console.warn('[Donate] Failed to load live temples:', err);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [initialTempleId]);
   const [selectedSeva, setSelectedSeva] = useState<DevotionalSeva | undefined>(matchedInitialSeva);
   const [showSevaSelector, setShowSevaSelector] = useState(false);
 
@@ -122,7 +144,7 @@ function DonationFormContent() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [receiptData, setReceiptData] = useState<any>(null);
 
-  const currentTemple = MOCK_TEMPLES.find((t) => t.id === selectedTempleId) || MOCK_TEMPLES[0];
+  const currentTemple = temples.find((t) => t.id === selectedTempleId) || temples[0] || MOCK_TEMPLES[0];
   const presets = selectedSeva?.presets || [102, 516, 1116, 2116, 5116, 10116];
 
   const handleShare = () => {
@@ -348,12 +370,12 @@ function DonationFormContent() {
                 onChange={setSelectedTempleId}
                 placeholder="Select Temple Devasthanam"
                 searchPlaceholder="Search holy shrines by name, city or state..."
-                footerText={`${MOCK_TEMPLES.length} Sacred Devasthanams Available`}
-                options={MOCK_TEMPLES.map((t) => ({
+                footerText={`${temples.length} Sacred Devasthanam${temples.length === 1 ? '' : 's'} Available`}
+                options={temples.map((t) => ({
                   value: t.id,
                   label: t.name,
-                  sublabel: `${t.city}, ${t.state}`,
-                  badge: t.name.charAt(0).toUpperCase(),
+                  sublabel: `${t.city || ''}${t.city && t.state ? ', ' : ''}${t.state || ''}`,
+                  badge: (t.name || 'T').charAt(0).toUpperCase(),
                 }))}
               />
             </div>

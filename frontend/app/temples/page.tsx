@@ -3,14 +3,17 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { MOCK_TEMPLES } from '@/lib/mock-data';
+import { templeService } from '@/lib/supabase-service';
+import { Temple } from '@/lib/types';
 import TempleCard from '@/components/TempleCard';
 import { Search, Filter, MapPin, Sparkles, Building2 } from 'lucide-react';
 import { DevotionalSelect } from '@/components/ui/DevotionalSelect';
 
 function TempleDiscoveryContent() {
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get('query') || '';
+  const initialQuery = searchParams.get('search') || searchParams.get('query') || '';
 
+  const [temples, setTemples] = useState<Temple[]>(MOCK_TEMPLES);
   const [searchTerm, setSearchTerm] = useState(initialQuery);
   const [selectedState, setSelectedState] = useState('ALL');
   const [selectedDeity, setSelectedDeity] = useState('ALL');
@@ -21,20 +24,37 @@ function TempleDiscoveryContent() {
     }
   }, [initialQuery]);
 
-  const filteredTemples = MOCK_TEMPLES.filter((t) => {
+  useEffect(() => {
+    let isMounted = true;
+    templeService
+      .getAllTemples()
+      .then((all) => {
+        if (isMounted && all && all.length > 0) {
+          setTemples(all);
+        }
+      })
+      .catch((err) => {
+        console.warn('[Temples] Failed to load live temples from Supabase:', err);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const filteredTemples = temples.filter((t) => {
     const term = searchTerm.toLowerCase().trim();
     const matchesSearch =
       !term ||
-      t.name.toLowerCase().includes(term) ||
-      t.deity.toLowerCase().includes(term) ||
-      t.city.toLowerCase().includes(term) ||
-      t.state.toLowerCase().includes(term) ||
-      t.code.toLowerCase().includes(term) ||
-      t.pinCode.includes(term);
+      (t.name || '').toLowerCase().includes(term) ||
+      (t.deity || '').toLowerCase().includes(term) ||
+      (t.city || '').toLowerCase().includes(term) ||
+      (t.state || '').toLowerCase().includes(term) ||
+      (t.code || '').toLowerCase().includes(term) ||
+      (t.pinCode || '').includes(term);
 
     const matchesState = selectedState === 'ALL' || t.state === selectedState;
     const matchesDeity =
-      selectedDeity === 'ALL' || t.deity.toLowerCase().includes(selectedDeity.toLowerCase());
+      selectedDeity === 'ALL' || (t.deity || '').toLowerCase().includes(selectedDeity.toLowerCase());
 
     return matchesSearch && matchesState && matchesDeity;
   });

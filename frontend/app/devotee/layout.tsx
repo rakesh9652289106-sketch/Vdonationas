@@ -24,14 +24,17 @@ import {
   Lock,
   LifeBuoy,
   Flame,
+  Trophy,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/language-context';
 import { useAuth } from '@/lib/auth-context';
+import { useLeaderboardVisibility } from '@/lib/feature-flags';
 
 export default function DevoteeLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { t } = useLanguage();
   const { user } = useAuth();
+  const { isVisible: leaderboardVisible } = useLeaderboardVisibility();
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -46,6 +49,9 @@ export default function DevoteeLayout({ children }: { children: React.ReactNode 
     { name: t('sidebarDevoteeHome'), href: '/devotee/dashboard', icon: LayoutDashboard },
     { name: t('sidebarMyDonations'), href: '/devotee/donations', icon: Heart },
     { name: 'Devotee Rewards', href: '/devotee/rewards', icon: Sparkles },
+    ...(leaderboardVisible
+      ? [{ name: 'Leaderboard', href: '/devotee/leaderboard', icon: Trophy }]
+      : []),
     { name: t('sidebarMyReceipts'), href: '/devotee/receipts', icon: FileText },
     { name: t('sidebarDonationAnalytics'), href: '/devotee/analytics', icon: BarChart3, aliases: ['/devotee/annual-statement'] },
     { name: t('sidebarMyTemples'), href: '/devotee/temples', icon: Building2 },

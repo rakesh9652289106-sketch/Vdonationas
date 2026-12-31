@@ -5,7 +5,7 @@ export const translations = {
     // Navigation
     navHome: 'Home',
     navDonate: 'Donate',
-    navAutopay: 'Monthly Autopay',
+    navAutopay: 'Autopay',
     navFestivals: 'Festivals',
     navCampaigns: 'Campaigns',
     navVerifyReceipt: 'Verify 80G Receipt',
@@ -76,7 +76,7 @@ export const translations = {
     heroTitle: 'Sri Vasavi Kanyaka Parameswari Matha, Penugonda',
     heroSubtitle: 'Offer your sacred contributions to the holy Penugonda Devasthanam. Transparent, 100% digital, 80G tax-exempted devotional platform.',
     heroCtaDonate: '🙏 Offer Seva Now',
-    heroCtaAutopay: '🔄 Monthly Autopay Seva',
+    heroCtaAutopay: '🔄 Autopay Seva',
     heroStatsDevotees: '1.2L+ Devotees',
     heroStatsAmount: '₹4.8 Cr+ Offered',
     heroStatsTrust: '100% Verified Trust',
@@ -153,12 +153,12 @@ export const translations = {
     heritageCard3Desc: 'Honoring the 102 sacred Gotras of noble Vysya families who sacrificed for righteousness.',
 
     // Autopay Page
-    autopayBadge: 'AUTOMATED MONTHLY SEVA (UPI AUTOPAY / E-NACH)',
-    autopayTitle: 'Nitya Annadanam & Matha Seva Monthly Subscription',
-    autopaySubtitle: 'Set up hassle-free automated monthly offerings to Sri Vasavi Matha, Penugonda with 100% tax benefits.',
-    autopaySelectPlan: 'Choose Monthly Contribution Tier (₹/month)',
-    autopayBtnSubscribe: '🙏 Activate Monthly Autopay Seva',
-    autopaySuccessMsg: 'Monthly Autopay Seva Activated Successfully!',
+    autopayBadge: 'AUTOMATED SEVA (UPI AUTOPAY / E-NACH)',
+    autopayTitle: 'Nitya Annadanam & Matha Seva Autopay Subscription',
+    autopaySubtitle: 'Set up hassle-free automated offerings to Sri Vasavi Matha, Penugonda with 100% tax benefits.',
+    autopaySelectPlan: 'Choose Autopay Contribution Tier (₹)',
+    autopayBtnSubscribe: '🙏 Activate Autopay Seva',
+    autopaySuccessMsg: 'Autopay Seva Activated Successfully!',
 
     // Footer
     footerDesc: 'Official Digital Devotional Platform for Sri Vasavi Kanyaka Parameswari Matha, Penugonda.',
@@ -171,7 +171,7 @@ export const translations = {
     // Navigation
     navHome: 'హోమ్',
     navDonate: 'కానుక దానం',
-    navAutopay: 'నెలవారీ ఆటోపే',
+    navAutopay: 'ఆటోపే',
     navFestivals: 'ఉత్సవాలు',
     navCampaigns: 'ప్రచారాలు',
     navVerifyReceipt: '80G రశీదు తనిఖీ',
@@ -190,7 +190,7 @@ export const translations = {
     sidebarAnalyticsAndStatement: 'విశ్లేషణలు & వార్షిక నివేదిక',
     sidebarMyTemples: 'నా మఠం క్షేత్రాలు',
     sidebarFavoriteShrines: 'ఇష్టమైన క్షేత్రాలు',
-    sidebarRecurringSeva: 'నెలవారీ ఆటోపే సేవ',
+    sidebarRecurringSeva: 'ఆటోపే సేవ',
     sidebarFamilyOccasions: 'కుటుంబం & విశేషాలు',
     sidebarUpcomingFestivals: 'రాబోయే ఉత్సవాలు',
     sidebarPoojaBookings: 'పూజా బుకింగ్‌లు',
@@ -242,7 +242,7 @@ export const translations = {
     heroTitle: 'శ్రీ వాసవీ కన్యకా పరమేశ్వరి మఠం, పెనుగొండ',
     heroSubtitle: 'పవిత్ర పెనుగొండ దేవస్థానానికి మీ భక్తి కానుకలను సమర్పించండి. పారదర్శకమైన, 100% డిజిటల్, 80G పన్ను మినహాయింపు పొందిన భక్తి వేదిక.',
     heroCtaDonate: '🙏 ఇప్పుడే సేవను సమర్పించండి',
-    heroCtaAutopay: '🔄 నెలవారీ ఆటోపే సేవ',
+    heroCtaAutopay: '🔄 ఆటోపే సేవ',
     heroStatsDevotees: '1.2 లక్షల+ భక్తులు',
     heroStatsAmount: '₹4.8 కోట్లు+ సమర్పణలు',
     heroStatsTrust: '100% ప్రామాణీకరించబడిన ట్రస్ట్',
@@ -319,12 +319,12 @@ export const translations = {
     heritageCard3Desc: 'ధర్మ రక్షణ కోసం ఆత్మత్యాగం చేసిన 102 పవిత్ర ఆర్య వైశ్య గోత్రాల త్యాగాన్ని స్మరించుకోవడం.',
 
     // Autopay Page
-    autopayBadge: 'ఆటోమేటెడ్ నెలవారీ సేవ (UPI ఆటోపే / E-NACH)',
-    autopayTitle: 'నిత్య అన్నదానం & మఠం సేవ నెలవారీ చందా',
-    autopaySubtitle: 'పెనుగొండ శ్రీ వాసవీ మాతకు శ్రమలేని నెలవారీ సేవలను 100% పన్ను మినహాయింపుతో ప్రారంభించండి.',
-    autopaySelectPlan: 'నెలవారీ సేవ కానుకను ఎంచుకోండి (₹/నెలకు)',
-    autopayBtnSubscribe: '🙏 నెలవారీ ఆటోపే సేవను ప్రారంభించండి',
-    autopaySuccessMsg: 'నెలవారీ ఆటోపే సేవ విజయవంతంగా ప్రారంభించబడింది!',
+    autopayBadge: 'ఆటోమేటెడ్ సేవ (UPI ఆటోపే / E-NACH)',
+    autopayTitle: 'నిత్య అన్నదానం & మఠం సేవ ఆటోపే చందా',
+    autopaySubtitle: 'పెనుగొండ శ్రీ వాసవీ మాతకు శ్రమలేని ఆటోపే సేవలను 100% పన్ను మినహాయింపుతో ప్రారంభించండి.',
+    autopaySelectPlan: 'ఆటోపే సేవ కానుకను ఎంచుకోండి (₹)',
+    autopayBtnSubscribe: '🙏 ఆటోపే సేవను ప్రారంభించండి',
+    autopaySuccessMsg: 'ఆటోపే సేవ విజయవంతంగా ప్రారంభించబడింది!',
 
     // Footer
     footerDesc: 'శ్రీ వాసవీ కన్యకా పరమేశ్వరి మఠం, పెనుగొండ అధికారిక డిజిటల్ భక్తి వేదిక.',

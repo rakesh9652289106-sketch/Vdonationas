@@ -863,7 +863,7 @@ export function normalizeInitiative(raw: any): Initiative {
   };
 }
 
-function getStoredInitiatives(): Initiative[] {
+export function getStoredInitiatives(): Initiative[] {
   if (typeof window !== 'undefined') {
     const cached = localStorage.getItem('vasavi_initiatives_data');
     if (cached) {

@@ -99,19 +99,19 @@ export default function MobileHomeScreen() {
   ];
 
   return (
-    <div className="space-y-4 pb-6 text-stone-900 dark:text-stone-100 font-sans">
-      {/* 1. SACRED GODDESS MOBILE HERO (SECOND IMAGE - FIRST VISIBLE TO DEVOTEES) */}
+    <div className="space-y-6 pb-8 text-stone-900 dark:text-stone-100 font-sans">
+      {/* 1. SACRED GODDESS MOBILE HERO (Full Portrait Format) */}
       <section className="px-4 pt-2">
         <div className="relative overflow-hidden rounded-3xl bg-stone-950 text-white border-2 border-devotional-gold/70 shadow-2xl space-y-3">
           {/* Main Mobile Sacred Image Container */}
-          <div className="relative w-full aspect-[4/5] overflow-hidden bg-stone-900">
+          <div className="relative w-full aspect-[3/4] min-h-[420px] max-h-[68vh] overflow-hidden bg-stone-900">
             <img
               src="/welcome/welcome-mobile.jpg"
               alt="Sri Vasavi Kanyaka Parameswari Ammavaru"
-              className="w-full h-full object-cover object-[center_20%] brightness-[0.92] contrast-[1.05]"
+              className="w-full h-full object-cover object-top brightness-[0.95] contrast-[1.04]"
             />
             {/* Vignette Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/20 to-stone-950/60 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/10 to-stone-950/25 pointer-events-none" />
 
             {/* Sacred Badges */}
             <div className="absolute top-3 left-3 flex items-center pointer-events-none">
@@ -179,8 +179,30 @@ export default function MobileHomeScreen() {
         </div>
       </section>
 
+      {/* 3. MOBILE QUICK-JUMP SECTION STRIP */}
+      <nav aria-label="Mobile Sanctuary Sections" className="px-4">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none snap-x">
+          {[
+            { href: '#mobile-quick-donate', label: '🪔 Quick Donate' },
+            { href: '#mobile-autopay', label: '🔁 Monthly Seva' },
+            { href: '#mobile-campaigns', label: '🏛️ Campaigns' },
+            { href: '#mobile-initiatives', label: '✨ Initiatives' },
+            { href: '#mobile-sevas', label: '🌺 Sevas' },
+            { href: '#mobile-impact', label: '🙏 Impact' },
+          ].map((pill) => (
+            <a
+              key={pill.href}
+              href={pill.href}
+              className="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap bg-white dark:bg-stone-900 border border-devotional-gold/40 text-devotional-maroon dark:text-amber-300 shadow-2xs shrink-0 snap-start active-press"
+            >
+              {pill.label}
+            </a>
+          ))}
+        </div>
+      </nav>
+
       {/* 4. FAST DONATE SECTION */}
-      <section className="px-4">
+      <section id="mobile-quick-donate" className="px-4 scroll-mt-20">
         <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-stone-700 dark:text-stone-300 uppercase tracking-wider">
@@ -282,7 +304,7 @@ export default function MobileHomeScreen() {
       </section>
 
       {/* 6. MONTHLY SEVA (AUTOPAY) */}
-      <section className="px-4">
+      <section id="mobile-autopay" className="px-4 scroll-mt-20">
         <div className="p-4 rounded-3xl bg-gradient-to-br from-devotional-cream via-amber-50/70 to-stone-100 dark:from-stone-900 dark:via-stone-900 dark:to-stone-850 border-2 border-devotional-gold/40 shadow-sm space-y-3">
           <div className="flex items-start justify-between">
             <div className="space-y-0.5">
@@ -332,7 +354,7 @@ export default function MobileHomeScreen() {
       </section>
 
       {/* 7. CAMPAIGNS (Horizontal Swipe Cards) */}
-      <section className="space-y-2">
+      <section id="mobile-campaigns" className="space-y-2.5 scroll-mt-20">
         <div className="px-4 flex items-center justify-between">
           <h3 className="font-serif font-bold text-sm text-devotional-maroon dark:text-amber-400">
             Sacred Campaigns
@@ -342,7 +364,7 @@ export default function MobileHomeScreen() {
           </Link>
         </div>
 
-        <div className="flex gap-3 overflow-x-auto px-4 pb-2 scrollbar-none snap-x">
+        <div className="flex gap-3 overflow-x-auto px-4 pb-2 scrollbar-none snap-x snap-mandatory overscroll-x-contain">
           {MOCK_CAMPAIGNS.map((c) => {
             const pct = Math.round((c.currentRaised / c.goalAmount) * 100);
             return (
@@ -385,7 +407,7 @@ export default function MobileHomeScreen() {
       </section>
 
       {/* 7B. SACRED INITIATIVES (Horizontal 3D Swipeable Cards) */}
-      <section className="space-y-2">
+      <section id="mobile-initiatives" className="space-y-2.5 scroll-mt-20">
         <div className="px-4 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <h3 className="font-serif font-bold text-sm text-devotional-maroon dark:text-amber-400">
@@ -400,7 +422,7 @@ export default function MobileHomeScreen() {
           </Link>
         </div>
 
-        <div className="flex gap-3 overflow-x-auto px-4 pb-2 scrollbar-none snap-x">
+        <div className="flex gap-3 overflow-x-auto px-4 pb-2 scrollbar-none snap-x snap-mandatory overscroll-x-contain">
           {INITIAL_INITIATIVES.slice(0, 4).map((ini) => {
             const pct = Math.min(Math.round((ini.current_raised / ini.target_amount) * 100), 100);
             const typeConf = INITIATIVE_TYPE_LABELS[ini.initiative_type] || INITIATIVE_TYPE_LABELS.OTHER;
@@ -484,7 +506,7 @@ export default function MobileHomeScreen() {
       </section>
 
       {/* 8. SEVAS (2-Column Grid) */}
-      <section className="px-4 space-y-2.5">
+      <section id="mobile-sevas" className="px-4 space-y-2.5 scroll-mt-20">
         <div className="flex items-center justify-between">
           <h3 className="font-serif font-bold text-sm text-devotional-maroon dark:text-amber-400">
             Devotional Sevas
@@ -535,7 +557,7 @@ export default function MobileHomeScreen() {
       </section>
 
       {/* 9. IMPACT SECTION */}
-      <section className="px-4 space-y-2.5">
+      <section id="mobile-impact" className="px-4 space-y-2.5 scroll-mt-20">
         <div className="p-4 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs space-y-3">
           <div className="space-y-0.5 text-center">
             <span className="text-[10px] font-bold uppercase text-devotional-saffron tracking-wider">

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, ReactNode } from 'react';
 import {
   Trash2,
   AlertTriangle,
@@ -149,8 +149,10 @@ export function ConfirmAlertProvider({ children }: { children: ReactNode }) {
 
   const vStyles = getVariantStyles();
 
+  const contextValue = useMemo(() => ({ confirmAction, showAlert }), [confirmAction, showAlert]);
+
   return (
-    <ConfirmAlertContext.Provider value={{ confirmAction, showAlert }}>
+    <ConfirmAlertContext.Provider value={contextValue}>
       {children}
 
       {/* CONFIRMATION MODAL WITH DEVOTIONAL 3D STYLING */}

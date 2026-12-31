@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { observeCanvasVisibility } from '@/lib/canvas-visibility';
 import { templeAudio } from '@/lib/templeAudio';
 import {
   Landmark,
@@ -1590,10 +1591,15 @@ export default function TempleGopuram3D() {
     targetCamPos.current.y = targetCamLook.current.y + cameraDistance * Math.cos(sphericalPhi);
     targetCamPos.current.z = targetCamLook.current.z + cameraDistance * Math.sin(sphericalPhi) * Math.cos(sphericalTheta);
 
-    // Animation Loop
-    let animationId: number;
+    // Animation Loop (pauses when off-screen or tab hidden)
+    let animationId: number | null = null;
+    let isCanvasVisible = true;
 
     const animate = () => {
+      if (!isCanvasVisible) {
+        animationId = null;
+        return;
+      }
       animationId = requestAnimationFrame(animate);
 
       if (autoRotateRef.current && !isDragging) {
@@ -1601,7 +1607,7 @@ export default function TempleGopuram3D() {
         targetCamPos.current.x = targetCamLook.current.x + cameraDistance * Math.sin(sphericalPhi) * Math.sin(sphericalTheta);
         targetCamPos.current.z = targetCamLook.current.z + cameraDistance * Math.sin(sphericalPhi) * Math.cos(sphericalTheta);
         const deg = Math.round((((sphericalTheta % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * (180 / Math.PI));
-        if (Math.abs(deg - lastReportedDeg) >= 3) {
+        if (Math.abs(deg - lastReportedDeg) >= 15) {
           lastReportedDeg = deg;
           setRotationDegrees(deg);
         }
@@ -1675,6 +1681,12 @@ export default function TempleGopuram3D() {
     // Immediate first render to ensure no black frame
     handleResize();
     renderer.render(scene, camera); // Initial sync paint
+    const stopVisibilityObserver = observeCanvasVisibility(container, (visible) => {
+      isCanvasVisible = visible;
+      if (visible && animationId === null) {
+        animate();
+      }
+    });
     animate();
 
     window.addEventListener('resize', handleResize);
@@ -1687,6 +1699,7 @@ export default function TempleGopuram3D() {
     const timer = setTimeout(handleResize, 100);
 
     return () => {
+      stopVisibilityObserver();
       rotateTempleRef.current = null;
       setTempleAngleRef.current = null;
       resetAngleRef.current = null;
@@ -1708,7 +1721,7 @@ export default function TempleGopuram3D() {
       container.removeEventListener('touchcancel', onTouchCancel);
       window.removeEventListener('resize', handleResize);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
-      cancelAnimationFrame(animationId);
+      if (animationId !== null) cancelAnimationFrame(animationId);
       if (container && renderer.domElement && container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }

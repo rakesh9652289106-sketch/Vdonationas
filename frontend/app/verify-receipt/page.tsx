@@ -5,6 +5,40 @@ import { ShieldCheck, Search, CheckCircle2, XCircle, Building2 } from 'lucide-re
 import ReceiptViewModal from '@/components/ReceiptViewModal';
 import { receiptsService } from '@/lib/supabase-service';
 import { supabase } from '@/lib/supabase';
+import { MOCK_DONATIONS } from '@/lib/mock-data';
+
+const SAMPLE_VERIFIED_RECEIPTS: Record<string, any> = {
+  'REC-2026-89102': {
+    receiptNo: 'REC-2026-89102',
+    donationId: 'DON-2026-89102',
+    templeName: 'Sri Vasavi Kanyaka Parameswari Matha, Penugonda',
+    trustName: 'Sri Vasavi Kanyaka Parameswari Matha Devasthanam Trust',
+    donorName: 'Sri Rama Rao Garu',
+    amount: 5116,
+    categoryName: 'Nitya Annadanam Seva',
+    campaignTitle: 'Sri Vasavi Matha Temple & Annadanam Devasthanam',
+    date: '15 Aug 2026, 09:42 AM',
+    paymentMethod: 'UPI (BHIM / GPay)',
+    transactionId: 'TXN-89102-UPI',
+    taxInfo: '80G Tax Exempted under Section 80G(5)(vi) of IT Act 1961',
+    verificationCode: 'VK89102X',
+  },
+  VK89102X: {
+    receiptNo: 'REC-2026-89102',
+    donationId: 'DON-2026-89102',
+    templeName: 'Sri Vasavi Kanyaka Parameswari Matha, Penugonda',
+    trustName: 'Sri Vasavi Kanyaka Parameswari Matha Devasthanam Trust',
+    donorName: 'Sri Rama Rao Garu',
+    amount: 5116,
+    categoryName: 'Nitya Annadanam Seva',
+    campaignTitle: 'Sri Vasavi Matha Temple & Annadanam Devasthanam',
+    date: '15 Aug 2026, 09:42 AM',
+    paymentMethod: 'UPI (BHIM / GPay)',
+    transactionId: 'TXN-89102-UPI',
+    taxInfo: '80G Tax Exempted under Section 80G(5)(vi) of IT Act 1961',
+    verificationCode: 'VK89102X',
+  },
+};
 
 export default function ReceiptVerificationPage() {
   const [receiptInput, setReceiptInput] = useState('');
@@ -22,6 +56,76 @@ export default function ReceiptVerificationPage() {
 
     try {
       const clean = receiptInput.trim();
+      const upperClean = clean.toUpperCase();
+
+      // 1. Check sample verified receipts
+      if (SAMPLE_VERIFIED_RECEIPTS[upperClean]) {
+        setVerificationResult(SAMPLE_VERIFIED_RECEIPTS[upperClean]);
+        return;
+      }
+
+      // 2. Check localStorage donations (saved in-browser from recent offerings)
+      if (typeof window !== 'undefined') {
+        try {
+          const localRaw = localStorage.getItem('vdonations_local_donations');
+          if (localRaw) {
+            const localList = JSON.parse(localRaw);
+            if (Array.isArray(localList)) {
+              const foundLocal = localList.find(
+                (item: any) =>
+                  item?.receiptNo?.toUpperCase() === upperClean ||
+                  item?.donationId?.toUpperCase() === upperClean ||
+                  item?.transactionId?.toUpperCase() === upperClean
+              );
+              if (foundLocal) {
+                setVerificationResult({
+                  receiptNo: foundLocal.receiptNo || foundLocal.donationId || clean,
+                  donationId: foundLocal.donationId || foundLocal.receiptNo || clean,
+                  templeName: foundLocal.templeName || 'Sri Vasavi Kanyaka Parameswari Matha, Penugonda',
+                  trustName: 'Sri Vasavi Kanyaka Parameswari Matha Devasthanam Trust',
+                  donorName: foundLocal.donorName || 'Sacred Devotee',
+                  amount: Number(foundLocal.amount || 0),
+                  categoryName: foundLocal.categoryName || 'Sacred Seva Offering',
+                  campaignTitle: 'Sri Vasavi Matha Temple & Annadanam Devasthanam',
+                  date: foundLocal.date || 'Verified',
+                  paymentMethod: foundLocal.paymentMethod || 'UPI',
+                  transactionId: foundLocal.transactionId || `TXN-${clean}`,
+                  taxInfo: '80G Tax Exempted under Section 80G(5)(vi) of IT Act 1961',
+                  verificationCode: clean.replace(/[^A-Z0-9]/gi, '').slice(-8).toUpperCase(),
+                });
+                return;
+              }
+            }
+          }
+        } catch {}
+      }
+
+      // 3. Check MOCK_DONATIONS
+      const mockMatch = MOCK_DONATIONS.find(
+        (m) =>
+          m.receiptNumber?.toUpperCase() === upperClean ||
+          m.id?.toUpperCase() === upperClean ||
+          m.transactionId?.toUpperCase() === upperClean
+      );
+      if (mockMatch) {
+        setVerificationResult({
+          receiptNo: mockMatch.receiptNumber || mockMatch.id,
+          donationId: mockMatch.id,
+          templeName: mockMatch.templeName || 'Sri Vasavi Kanyaka Parameswari Matha, Penugonda',
+          trustName: 'Sri Vasavi Kanyaka Parameswari Matha Devasthanam Trust',
+          donorName: mockMatch.donorName || 'Sacred Devotee',
+          amount: Number(mockMatch.amount || 0),
+          categoryName: mockMatch.categoryName || 'Sacred Seva Offering',
+          campaignTitle: mockMatch.campaignTitle || 'Sri Vasavi Matha Temple & Annadanam Devasthanam',
+          date: mockMatch.createdAt ? new Date(mockMatch.createdAt).toLocaleString('en-IN') : 'Verified',
+          paymentMethod: mockMatch.paymentMethod || 'UPI',
+          transactionId: mockMatch.transactionId || `TXN-${clean}`,
+          taxInfo: '80G Tax Exempted under Section 80G(5)(vi) of IT Act 1961',
+          verificationCode: mockMatch.receiptNumber?.replace(/[^A-Z0-9]/gi, '').slice(-8).toUpperCase() || 'VK89102X',
+        });
+        return;
+      }
+
       const res = await receiptsService.verifyReceipt(clean);
 
       if (res.receipt || res.donation) {

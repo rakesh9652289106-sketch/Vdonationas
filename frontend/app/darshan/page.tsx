@@ -20,16 +20,19 @@ import {
   ShieldCheck,
   Award,
   Video,
-  Sun,
   Compass,
   CheckCircle2,
   Share2,
   Calendar,
+  EyeOff,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { useAartiThaliVisibility, useDarshanPortalVisibility } from '@/lib/feature-flags';
 
 export default function DarshanPage() {
   const { user } = useAuth();
+  const { isVisible: aartiThaliVisible } = useAartiThaliVisibility();
+  const { isVisible: darshanPortalVisible } = useDarshanPortalVisibility();
   const [devoteeName, setDevoteeName] = useState<string>('');
   const [gothram, setGothram] = useState<string>('');
   const [sankethanamam, setSankethanamam] = useState<string>('');
@@ -75,6 +78,30 @@ export default function DarshanPage() {
     setIsHundiPaid(true);
   };
 
+  if (!darshanPortalVisible) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center px-4 py-12 font-sans bg-[#FAF7F2] dark:bg-stone-950">
+        <div className="max-w-md w-full bg-white dark:bg-stone-900 rounded-3xl border border-stone-200 dark:border-stone-800 p-8 sm:p-10 text-center space-y-4 shadow-md">
+          <div className="w-14 h-14 mx-auto rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300/70 flex items-center justify-center">
+            <EyeOff className="w-7 h-7 text-devotional-maroon dark:text-amber-400" />
+          </div>
+          <h1 className="text-xl font-serif font-bold text-devotional-maroon dark:text-amber-400">
+            Virtual Darshan Portal Currently Hidden
+          </h1>
+          <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400">
+            The Live 3D Virtual Darshan Portal is currently turned off in platform settings.
+          </p>
+          <Link
+            href="/"
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-devotional-maroon text-amber-200 text-xs sm:text-sm font-bold hover:brightness-110 transition-all shadow-md"
+          >
+            Return to Home
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 sm:space-y-10 pb-20 bg-[#FAF7F2] dark:bg-stone-950 text-stone-900 dark:text-stone-100 font-sans">
       <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 space-y-6 sm:space-y-10 pt-3 sm:pt-6">
@@ -96,16 +123,6 @@ export default function DarshanPage() {
             {/* 3D Main Sanctum WebGL Viewport */}
             <div className="lg:col-span-8 space-y-4">
               <InteractiveDarshanSanctum3D className="w-full h-[400px] sm:h-[540px]" />
-
-              <div className="p-4 rounded-2xl bg-amber-50 dark:bg-stone-900 border border-amber-300 dark:border-stone-800 text-xs text-stone-700 dark:text-stone-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
-                <div className="flex items-center gap-2">
-                  <Sun className="w-4 h-4 text-amber-500" />
-                  <span><strong>Sanctum Atmosphere:</strong> Switch morning, midday, evening, and Maha Aarti lighting above.</span>
-                </div>
-                <div className="flex items-center gap-2 font-serif text-devotional-maroon dark:text-amber-300 font-bold">
-                  <span>Prasadam Dispatch Available</span>
-                </div>
-              </div>
             </div>
 
             {/* Right: E-Hundi & Live Devotee Sankalpa Box */}
@@ -232,20 +249,22 @@ export default function DarshanPage() {
         </section>
 
         {/* 3. 3D KARPOORA AARTI THALI SEVA */}
-        <section className="space-y-6">
-          <div className="text-center space-y-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-devotional-saffron flex items-center justify-center gap-1">
-              <Flame className="w-4 h-4 text-devotional-saffron" /> PERSONAL DEVOTIONAL SEVA
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-devotional-maroon dark:text-amber-400">
-              Wave 3D Interactive Karpoora Aarti Thali
-            </h2>
-          </div>
+        {aartiThaliVisible && (
+          <section className="space-y-6">
+            <div className="text-center space-y-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-devotional-saffron flex items-center justify-center gap-1">
+                <Flame className="w-4 h-4 text-devotional-saffron" /> PERSONAL DEVOTIONAL SEVA
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-devotional-maroon dark:text-amber-400">
+                Wave 3D Interactive Karpoora Aarti Thali
+              </h2>
+            </div>
 
-          <div className="max-w-3xl mx-auto">
-            <InteractiveAartiThali3D className="w-full h-[400px]" />
-          </div>
-        </section>
+            <div className="max-w-3xl mx-auto">
+              <InteractiveAartiThali3D className="w-full h-[400px]" />
+            </div>
+          </section>
+        )}
 
         {/* 4. 3D INTERACTIVE NAVAGRAHA PLANETARY CHAKRA */}
         <section className="space-y-6">

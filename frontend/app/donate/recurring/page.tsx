@@ -13,8 +13,8 @@ export default function RecurringSevaPage() {
   const { t } = useLanguage();
   const { confirmAction, showAlert } = useConfirmAlert();
   const { user } = useAuth();
-  const [selectedPlan, setSelectedPlan] = useState(1);
-  const [customAmount, setCustomAmount] = useState('1');
+  const [selectedPlan, setSelectedPlan] = useState(102);
+  const [customAmount, setCustomAmount] = useState('');
   const [interval, setInterval] = useState<'MONTHLY' | 'QUARTERLY' | 'YEARLY'>('MONTHLY');
   const [category, setCategory] = useState('Nitya Annadanam Seva');
   const [isSubscribed, setIsSubscribed] = useState(false);
@@ -153,7 +153,7 @@ export default function RecurringSevaPage() {
 
           <div className="space-y-3">
             <label className="font-bold text-stone-700 dark:text-stone-300 uppercase tracking-wider text-xs block">
-              {t('autopaySelectPlan')}
+              Choose {interval === 'YEARLY' ? 'Yearly' : interval === 'QUARTERLY' ? 'Quarterly' : 'Monthly'} Contribution Tier (₹/{intervalLabel})
             </label>
 
             {/* Presets */}

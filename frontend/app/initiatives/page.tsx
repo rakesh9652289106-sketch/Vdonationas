@@ -6,6 +6,7 @@ import {
   Initiative,
   InitiativeType,
   getInitiatives,
+  getStoredInitiatives,
   isInitiativeTeaserVisible,
   isInitiativeVisibleToUsers,
   isWithin24HoursOfRelease,
@@ -28,20 +29,23 @@ import {
 } from 'lucide-react';
 
 export default function InitiativesCatalogPage() {
-  const [initiatives, setInitiatives] = useState<Initiative[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initiatives, setInitiatives] = useState<Initiative[]>(() =>
+    getStoredInitiatives().filter(isInitiativeVisibleToUsers)
+  );
+  const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [sortBy, setSortBy] = useState<'URGENT' | 'MOST_FUNDED' | 'TARGET_HIGH' | 'NEWEST'>('URGENT');
 
   const loadData = async () => {
-    setLoading(true);
     try {
       const data = await getInitiatives({ status: 'PUBLISHED' });
-      setInitiatives(data);
+      if (data && data.length > 0) {
+        setInitiatives(data);
+      }
     } catch {
-      // fallback
+      // fallback to initial/cached state
     } finally {
       setLoading(false);
     }

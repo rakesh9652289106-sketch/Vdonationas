@@ -184,7 +184,15 @@ export default function DevaAIAssistantModal({
                   }`}
                 >
                   <p className="whitespace-pre-line leading-relaxed text-xs sm:text-[13px]">
-                    {msg.text}
+                    {msg.text.split(/(\*\*[^*]+\*\*)/g).map((part, pIdx) =>
+                      part.startsWith('**') && part.endsWith('**') ? (
+                        <strong key={pIdx} className="font-bold">
+                          {part.slice(2, -2)}
+                        </strong>
+                      ) : (
+                        <React.Fragment key={pIdx}>{part}</React.Fragment>
+                      )
+                    )}
                   </p>
 
                   {/* Action Links if available */}

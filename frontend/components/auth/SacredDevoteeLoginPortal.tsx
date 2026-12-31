@@ -687,7 +687,7 @@ export default function SacredDevoteeLoginPortal({
 
     const guestUser = {
       fullName: 'Atithi Devotee (Guest)',
-      mobile: 'N/A',
+      mobile: '',
       email: 'atithi@vasavi.dev',
       gotram: 'General Devotee',
       role: 'guest',
@@ -710,7 +710,10 @@ export default function SacredDevoteeLoginPortal({
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-radial from-[#380b13] via-[#1c0509] to-[#080203] text-white selection:bg-[#d4af37] selection:text-[#240a0c]">
+    <div
+      className="relative min-h-screen w-full overflow-x-hidden bg-[#1c0509] text-white selection:bg-[#d4af37] selection:text-[#240a0c]"
+      style={{ background: 'radial-gradient(circle at 30% 25%, #380b13 0%, #1c0509 55%, #080203 100%)' }}
+    >
       
       {/* ----------------------------------------------------------------------
           1. SACRED BACKGROUND EFFECTS: ROTATING MANDALA & GOLD PARTICLES
@@ -857,7 +860,7 @@ export default function SacredDevoteeLoginPortal({
                 <span className="text-[#f5b041]">✦</span>
               </div>
               <p className="text-[12px] text-[#e8cda2]/90 text-center leading-relaxed font-sans">
-                Official digital sanctuary for Darshan, 80G Tax-Exempt Sevas, Swarna Hundi, and Arya Vysya 102 Gothirams Heritage.
+                Sacred Darshan &amp; Seva Offerings
               </p>
             </div>
 
