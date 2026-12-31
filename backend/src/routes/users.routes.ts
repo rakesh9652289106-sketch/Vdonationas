@@ -1,10 +1,18 @@
+import crypto from 'crypto';
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { pool, memoryStore } from '../db.js';
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || process.env.SECRET_KEY || 'vasavi-temple-jwt-secret-2026';
+const envJwtSecret = process.env.JWT_SECRET || process.env.SECRET_KEY;
+if (!envJwtSecret && process.env.NODE_ENV === 'production') {
+  throw new Error('JWT_SECRET environment variable must be set in production.');
+}
+if (!envJwtSecret) {
+  console.warn('[SECURITY WARN] JWT_SECRET not set; using an ephemeral random secret for this dev process.');
+}
+const JWT_SECRET = envJwtSecret || crypto.randomBytes(32).toString('hex');
 
 // POST /api/v1/users/register/
 router.post('/register', async (req: Request, res: Response) => {
@@ -114,21 +122,26 @@ router.post('/login', async (req: Request, res: Response) => {
     // Fallback
   }
 
-  // In-memory check or mock login for admin
-  if (cleanEmail === 'admin@vasavimatha.org' || cleanEmail.includes('admin')) {
-    const adminUser = {
-      id: 'admin-super-1',
-      email: cleanEmail,
-      full_name: 'Vasavi Super Administrator',
-      fullName: 'Vasavi Super Administrator',
-      role: 'SUPER_ADMIN',
-    };
-    const access = jwt.sign(adminUser, JWT_SECRET, { expiresIn: '1d' });
-    const refresh = jwt.sign({ id: adminUser.id }, JWT_SECRET, { expiresIn: '7d' });
-    return res.json({
-      user: adminUser,
-      tokens: { access, refresh },
-    });
+  // In-memory user check with proper password verification (no passwordless admin bypass)
+  const memUser = memoryStore.users.find((u: any) => u.email?.toLowerCase() === cleanEmail);
+  if (memUser && memUser.password) {
+    const valid = await bcrypt.compare(password, memUser.password);
+    if (valid) {
+      const safeUser = {
+        id: memUser.id,
+        email: memUser.email,
+        full_name: memUser.full_name,
+        fullName: memUser.full_name,
+        mobile: memUser.mobile,
+        role: memUser.role,
+      };
+      const access = jwt.sign(safeUser, JWT_SECRET, { expiresIn: '1d' });
+      const refresh = jwt.sign({ id: safeUser.id }, JWT_SECRET, { expiresIn: '7d' });
+      return res.json({
+        user: safeUser,
+        tokens: { access, refresh },
+      });
+    }
   }
 
   return res.status(401).json({ error: 'Invalid email or password' });

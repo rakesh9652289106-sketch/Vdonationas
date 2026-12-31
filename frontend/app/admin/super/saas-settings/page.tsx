@@ -2,12 +2,13 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Settings, ShieldCheck, Flame, Landmark, Eye, EyeOff, ExternalLink, Trophy, Video } from 'lucide-react';
+import { Settings, ShieldCheck, Flame, Landmark, Eye, EyeOff, ExternalLink, Trophy, Video, Sparkles } from 'lucide-react';
 import {
   useGopuramExplorerVisibility,
   useLeaderboardVisibility,
   useAartiThaliVisibility,
   useDarshanPortalVisibility,
+  useDevaAIVisibility,
 } from '@/lib/feature-flags';
 import { useLanguage } from '@/lib/language-context';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
@@ -22,6 +23,7 @@ export default function SaasSettingsPage() {
   const { isVisible: leaderboardVisible, setVisibility: setLeaderboardVisible } = useLeaderboardVisibility();
   const { isVisible: aartiThaliVisible, setVisibility: setAartiThaliVisible } = useAartiThaliVisibility();
   const { isVisible: darshanPortalVisible, setVisibility: setDarshanPortalVisible } = useDarshanPortalVisibility();
+  const { isVisible: devaAIVisible, setVisibility: setDevaAIVisible } = useDevaAIVisibility();
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -300,6 +302,60 @@ export default function SaasSettingsPage() {
             >
               <ExternalLink className="w-3.5 h-3.5" /> Preview
             </Link>
+          </div>
+        </div>
+
+        {/* ASK DEVAAI ASSISTANT ACCESS CONTROLS */}
+        <div className="bg-white dark:bg-stone-900 p-8 rounded-3xl border-2 border-devotional-gold/40 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:border-amber-400 transition-all">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Sparkles className="w-5 h-5 text-amber-400" />
+              <h3 className="font-serif font-bold text-lg text-stone-900 dark:text-stone-100">
+                Ask DevaAI Assistant (Public Devotee Access)
+              </h3>
+              <span className={`text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full border ${
+                devaAIVisible
+                  ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                  : 'bg-rose-500/10 text-rose-600 border-rose-500/30'
+              }`}>
+                {devaAIVisible ? 'Live to Public' : 'Hidden from Users'}
+              </span>
+            </div>
+            <p className="text-xs text-stone-500 dark:text-stone-400 max-w-2xl">
+              Show or hide the floating Ask DevaAI button and dashboard assistant for all users globally (synced via Supabase Realtime).
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const nextVal = !devaAIVisible;
+                setDevaAIVisible(nextVal);
+                showAlert({
+                  type: 'change',
+                  title: nextVal ? 'Ask DevaAI Enabled for Users' : 'Ask DevaAI Hidden from Users',
+                  message: nextVal
+                    ? 'The Ask DevaAI assistant button is now visible to all users.'
+                    : 'The Ask DevaAI assistant button is now hidden from all users.',
+                });
+              }}
+              className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 border cursor-pointer shadow-md ${
+                devaAIVisible
+                  ? 'bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-700'
+                  : 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-400 dark:border-stone-700 hover:bg-stone-300'
+              }`}
+            >
+              {devaAIVisible ? (
+                <>
+                  <Eye className="w-4 h-4" /> Devotees Can View (ON)
+                </>
+              ) : (
+                <>
+                  <EyeOff className="w-4 h-4" /> Hidden from Devotees (OFF)
+                </>
+              )}
+            </button>
           </div>
         </div>
 

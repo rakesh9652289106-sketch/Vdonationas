@@ -24,7 +24,7 @@ def calculate_next_deduction_date(start_date=None, interval='MONTHLY'):
 class RecurringListCreateView(generics.ListCreateAPIView):
     queryset = RecurringDonation.objects.all().order_by('-created_at')
     serializer_class = RecurringDonationSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
 
     def perform_create(self, serializer):
         sub_id = f"SUB-AUTOPAY-{random.randint(10000, 99999)}"
@@ -39,5 +39,5 @@ class RecurringListCreateView(generics.ListCreateAPIView):
 class RecurringDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = RecurringDonation.objects.all()
     serializer_class = RecurringDonationSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
     lookup_field = 'subscription_id'

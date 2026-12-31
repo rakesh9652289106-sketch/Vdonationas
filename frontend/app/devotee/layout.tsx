@@ -109,7 +109,7 @@ export default function DevoteeLayout({ children }: { children: React.ReactNode 
       </aside>
 
       {/* Devotee Main Area */}
-      <div className="flex-1 p-4 sm:p-8 overflow-y-auto">{children}</div>
+      <div className="flex-1 px-2 py-3 sm:p-6 lg:p-8 overflow-y-auto min-w-0">{children}</div>
     </div>
   );
 }

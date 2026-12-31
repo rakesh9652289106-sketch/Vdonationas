@@ -86,6 +86,10 @@ export default function InitiativeDetailPage() {
       const diff = target - now;
       if (diff <= 0) {
         setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0, isPassed: true });
+        // Auto-promote to PUBLISHED the instant the countdown completes
+        setInitiative((prev) =>
+          prev && prev.status === 'SCHEDULED' ? { ...prev, status: 'PUBLISHED' } : prev
+        );
         return;
       }
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -168,7 +172,7 @@ export default function InitiativeDetailPage() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 font-sans pb-28">
+    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 font-sans pb-28 md:pb-12">
       {/* Top Back Navigation Bar */}
       <div className="bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800 sticky top-0 z-30 px-4 sm:px-8 py-3">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -389,11 +393,10 @@ export default function InitiativeDetailPage() {
                 type="button"
                 key={t.key}
                 onClick={() => setActiveTab(t.key as any)}
-                className={`flex-1 min-w-[100px] py-2.5 px-4 rounded-xl text-xs font-bold text-center whitespace-nowrap transition-all duration-200 ${
-                  activeTab === t.key
-                    ? 'bg-devotional-maroon text-amber-200 shadow-md ring-1 ring-amber-400/40'
-                    : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
-                }`}
+                className={`flex-1 min-w-[100px] py-2.5 px-4 rounded-xl text-xs font-bold text-center whitespace-nowrap transition-all duration-200 ${activeTab === t.key
+                  ? 'bg-devotional-maroon text-amber-200 shadow-md ring-1 ring-amber-400/40'
+                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
+                  }`}
               >
                 {t.label}
               </button>
@@ -592,49 +595,53 @@ export default function InitiativeDetailPage() {
         </div>
       </div>
 
-      {/* Sticky Devotional Donation Action Bar */}
-      <div className="fixed bottom-0 inset-x-0 bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-t border-devotional-gold/40 py-3 px-4 sm:px-8 z-40 shadow-2xl">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div>
-            <span className="text-[10px] text-stone-400 uppercase font-bold tracking-wider block">Offering To</span>
-            <p className="font-serif font-bold text-xs sm:text-sm text-devotional-maroon dark:text-amber-300 truncate max-w-xs sm:max-w-md">
-              {initiative.title}
-            </p>
-          </div>
+      {/* Bottom Devotional Donation Action Bar (visible when scrolled to bottom) */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-8">
+        <div className="rounded-2xl bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border border-devotional-gold/50 py-3.5 px-4 sm:py-4 sm:px-6 shadow-[0_10px_35px_rgba(74,16,29,0.14)]">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <span className="text-[9px] sm:text-[10px] text-amber-700 dark:text-amber-400/80 uppercase font-bold tracking-wider block leading-tight">
+                Offering To
+              </span>
+              <p className="font-serif font-bold text-xs sm:text-sm text-devotional-maroon dark:text-amber-300 truncate leading-snug">
+                {initiative.title}
+              </p>
+            </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsShareModalOpen(true)}
-              className="p-2.5 rounded-2xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-devotional-gold transition-colors hidden sm:flex items-center gap-1.5 text-xs font-bold"
-            >
-              <Share2 className="w-4 h-4 text-devotional-saffron" /> Share
-            </button>
-
-            {initiative.status === 'SCHEDULED' ? (
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
-                onClick={() => setReminderSet(true)}
-                className="px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-700 to-amber-600 hover:brightness-110 text-white font-bold text-xs sm:text-sm shadow-xl shadow-amber-950/40 active:scale-95 transition-all flex items-center gap-2 border border-amber-300/40"
+                onClick={() => setIsShareModalOpen(true)}
+                className="p-2.5 rounded-2xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-devotional-gold transition-colors hidden sm:flex items-center gap-1.5 text-xs font-bold"
               >
-                {reminderSet ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-300" /> Reminded
-                  </>
-                ) : (
-                  <>
-                    <Bell className="w-4 h-4 text-amber-200" /> Remind
-                  </>
-                )}
+                <Share2 className="w-4 h-4 text-devotional-saffron" /> Share
               </button>
-            ) : (
-              <Link
-                href={`/donate?initiativeId=${encodeURIComponent(initiative.code)}&title=${encodeURIComponent(initiative.title)}`}
-                className="px-6 py-3 rounded-2xl bg-gradient-to-r from-devotional-maroon via-red-800 to-devotional-maroon hover:brightness-110 text-white font-bold text-xs sm:text-sm shadow-xl shadow-red-950/40 active:scale-95 transition-all flex items-center gap-2 border border-amber-300/40"
-              >
-                <Heart className="w-4 h-4 fill-current text-amber-300" /> Donate
-              </Link>
-            )}
+
+              {initiative.status === 'SCHEDULED' ? (
+                <button
+                  type="button"
+                  onClick={() => setReminderSet(true)}
+                  className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-600 via-amber-700 to-amber-600 hover:brightness-110 text-white font-bold text-xs sm:text-sm shadow-lg shadow-amber-950/35 active:scale-95 transition-all flex items-center gap-1.5 border border-amber-300/40"
+                >
+                  {reminderSet ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 text-emerald-300" /> Reminded
+                    </>
+                  ) : (
+                    <>
+                      <Bell className="w-4 h-4 text-amber-200" /> Remind
+                    </>
+                  )}
+                </button>
+              ) : (
+                <Link
+                  href={`/donate?initiativeId=${encodeURIComponent(initiative.code)}&title=${encodeURIComponent(initiative.title)}`}
+                  className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-devotional-maroon via-red-800 to-devotional-maroon hover:brightness-110 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-950/35 active:scale-95 transition-all flex items-center gap-1.5 border border-amber-300/40"
+                >
+                  <Heart className="w-4 h-4 fill-current text-amber-300" /> Donate
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </div>

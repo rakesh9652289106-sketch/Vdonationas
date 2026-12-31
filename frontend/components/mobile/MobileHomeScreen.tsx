@@ -36,10 +36,12 @@ import { MOCK_USERS, MOCK_CAMPAIGNS, MOCK_DONATIONS } from '@/lib/mock-data';
 import { INITIAL_INITIATIVES, INITIATIVE_TYPE_LABELS } from '@/lib/initiatives-data';
 import { useLanguage } from '@/lib/language-context';
 import { useAuth } from '@/lib/auth-context';
+import { useDarshanPortalVisibility } from '@/lib/feature-flags';
 
 export default function MobileHomeScreen() {
   const { t } = useLanguage();
   const { user } = useAuth();
+  const { isVisible: darshanPortalVisible } = useDarshanPortalVisibility();
   const devoteeFullName = user?.fullName || (typeof window !== 'undefined' ? localStorage.getItem('vdonations_devotee_name') || 'Devotee' : 'Devotee');
   const devoteeFirstName = devoteeFullName.split(' ')[0] || 'Devotee';
   const devoteeInitial = devoteeFullName.charAt(0) || '🪔';
@@ -101,14 +103,26 @@ export default function MobileHomeScreen() {
   return (
     <div className="space-y-6 pb-8 text-stone-900 dark:text-stone-100 font-sans">
       {/* 1. SACRED GODDESS MOBILE HERO (Full Portrait Format) */}
-      <section className="px-4 pt-2">
+      <section className="px-2 pt-2">
         <div className="relative overflow-hidden rounded-3xl bg-stone-950 text-white border-2 border-devotional-gold/70 shadow-2xl space-y-3">
           {/* Main Mobile Sacred Image Container */}
-          <div className="relative w-full aspect-[3/4] min-h-[420px] max-h-[68vh] overflow-hidden bg-stone-900">
+          <div className="relative w-full aspect-[3/4] min-h-[400px] max-h-[68vh] overflow-hidden bg-gradient-to-b from-[#3b1520] via-[#200a10] to-stone-950">
             <img
               src="/welcome/welcome-mobile.jpg"
               alt="Sri Vasavi Kanyaka Parameswari Ammavaru"
-              className="w-full h-full object-cover object-top brightness-[0.95] contrast-[1.04]"
+              loading="eager"
+              fetchPriority="high"
+              decoding="sync"
+              onError={(e) => {
+                const img = e.currentTarget;
+                const fallbacks = ['/images/vasavi-mandapam-mobile.jpg', '/welcome/hero-ammavaru-portrait-hd.jpg'];
+                const nextIdx = Number(img.dataset.fallbackIdx || '0');
+                if (nextIdx < fallbacks.length) {
+                  img.dataset.fallbackIdx = String(nextIdx + 1);
+                  img.src = fallbacks[nextIdx];
+                }
+              }}
+              className="w-full h-full object-cover object-top brightness-[0.96] contrast-[1.04]"
             />
             {/* Vignette Overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/10 to-stone-950/25 pointer-events-none" />
@@ -133,14 +147,16 @@ export default function MobileHomeScreen() {
 
           {/* Quick Action Buttons Row */}
           <div className="p-3 pt-0">
-            <div className="grid grid-cols-2 gap-2">
-              <Link
-                href="/darshan"
-                className="py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-serif font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 border border-emerald-400/40 active-press"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
-                <span>Live Darshan</span>
-              </Link>
+            <div className={`grid gap-2 ${darshanPortalVisible ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {darshanPortalVisible && (
+                <Link
+                  href="/darshan"
+                  className="py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-serif font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 border border-emerald-400/40 active-press"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>Live Darshan</span>
+                </Link>
+              )}
               <Link
                 href="/donate/recurring"
                 className="py-2.5 px-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-500/30 text-amber-300 font-serif font-semibold text-xs flex items-center justify-center gap-1.5 active-press"
@@ -154,7 +170,7 @@ export default function MobileHomeScreen() {
       </section>
 
       {/* 2. DEVOTEE GREETING SECTION */}
-      <section className="px-4">
+      <section className="px-2">
         <div className="flex items-center justify-between p-3.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-xs">
           <div className="space-y-0.5">
             <div className="flex items-center gap-1.5">

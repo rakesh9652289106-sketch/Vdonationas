@@ -30,6 +30,7 @@ import { templeAudio } from '@/lib/templeAudio';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
 import { useLanguage } from '@/lib/language-context';
 import { useAuth } from '@/lib/auth-context';
+import { useDarshanPortalVisibility } from '@/lib/feature-flags';
 
 interface SacredGatewayHeroProps {
   onOpenVirtualDarshan?: () => void;
@@ -44,6 +45,7 @@ export default function SacredGatewayHero({
   const { t } = useLanguage();
   const { showAlert } = useConfirmAlert();
   const { user } = useAuth();
+  const { isVisible: darshanPortalVisible } = useDarshanPortalVisibility();
 
   // Database State
   const [dbConnected, setDbConnected] = useState<boolean>(false);
@@ -318,13 +320,15 @@ export default function SacredGatewayHero({
                   <span>Digital Sevas & Donate</span>
                 </Link>
 
-                <Link
-                  href="/darshan"
-                  className="px-5 py-3 rounded-xl bg-emerald-700/90 hover:bg-emerald-600 text-white font-serif font-bold text-xs sm:text-sm shadow-md transition-all flex items-center gap-2 border border-emerald-400/60 hover:scale-105 active:scale-95"
-                >
-                  <Video className="w-4 h-4 text-emerald-300" />
-                  <span>3D Live Virtual Darshan</span>
-                </Link>
+                {darshanPortalVisible && (
+                  <Link
+                    href="/darshan"
+                    className="px-5 py-3 rounded-xl bg-emerald-700/90 hover:bg-emerald-600 text-white font-serif font-bold text-xs sm:text-sm shadow-md transition-all flex items-center gap-2 border border-emerald-400/60 hover:scale-105 active:scale-95"
+                  >
+                    <Video className="w-4 h-4 text-emerald-300" />
+                    <span>3D Live Virtual Darshan</span>
+                  </Link>
+                )}
 
                 <Link
                   href="/donate/recurring"

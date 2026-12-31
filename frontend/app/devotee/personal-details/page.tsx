@@ -18,6 +18,7 @@ import {
   Sparkles,
   Flame,
   Award,
+  Search,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/language-context';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
@@ -39,6 +40,8 @@ function PersonalDetailsContent() {
   const [isEditing, setIsEditing] = useState(initialEditMode);
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [gotramSearchQuery, setGotramSearchQuery] = useState('');
+  const [gotramLookupMsg, setGotramLookupMsg] = useState<string | null>(null);
 
   // Profile Information State
   const [name, setName] = useState<string>(() => (typeof window !== 'undefined' ? localStorage.getItem('vdonations_devotee_name') || '' : ''));
@@ -205,7 +208,7 @@ function PersonalDetailsContent() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto font-sans px-6 sm:px-0 py-3 sm:py-6 space-y-4 sm:space-y-6">
+    <div className="max-w-3xl mx-auto font-sans px-0 sm:px-2 py-1 sm:py-4 space-y-4 sm:space-y-6">
       {/* Header Banner */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#4A101D] via-[#380B15] to-[#20050C] text-white p-5 sm:p-7 shadow-lg border border-amber-500/30 flex items-center justify-between gap-4">
         <div className="space-y-1">
@@ -443,10 +446,11 @@ function PersonalDetailsContent() {
             </div>
 
             <GotraSelect
-              label="Devotee Gotram (Sankalpam) *"
+              label="Devotee Gotram (Sankalpam)"
               value={gotram}
               onChange={(newGotra) => {
                 setGotram(newGotra);
+                setGotramLookupMsg(null);
                 const cleanName = newGotra.replace(/^\d+\s*[-–.:]\s*/, '').trim().toUpperCase();
                 const match = GOTHIRAM_DATA.find(
                   (g) => g.name.toUpperCase() === cleanName || `${g.id} - ${g.name}` === newGotra
@@ -478,11 +482,105 @@ function PersonalDetailsContent() {
                   const matched = findGotramBySankethanamam(val);
                   if (matched) {
                     setGotram(`${matched.id} - ${matched.name}`);
+                    setGotramLookupMsg(`Matched: ${matched.id} - ${matched.name}`);
+                  } else {
+                    setGotramLookupMsg(null);
                   }
                 }}
                 placeholder="e.g. DHESISHTAKULA"
                 className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 uppercase font-mono text-stone-900 dark:text-stone-100"
               />
+            </div>
+
+            {/* Don't know Gotram? Search by Sankethanamam Helper */}
+            <div className="sm:col-span-2 rounded-2xl border border-dashed border-amber-400/70 bg-amber-50/60 dark:bg-amber-950/25 p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="flex items-center gap-1.5 text-xs font-bold text-devotional-maroon dark:text-amber-300">
+                  <Search className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span>Don&apos;t know your Gotram? Search by Sankethanamam directly:</span>
+                </label>
+                {sankethanamam.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const matched = findGotramBySankethanamam(sankethanamam.trim());
+                      if (matched) {
+                        setGotram(`${matched.id} - ${matched.name}`);
+                        setGotramLookupMsg(`Auto-selected ${matched.id} - ${matched.name} for "${sankethanamam.trim()}"`);
+                      } else {
+                        setGotramSearchQuery(sankethanamam.trim());
+                        setGotramLookupMsg(`No exact match found for "${sankethanamam.trim()}". Try picking from the search results below.`);
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-devotional-maroon text-amber-200 text-[11px] font-bold hover:brightness-110 transition-all cursor-pointer"
+                  >
+                    Auto-find from &ldquo;{sankethanamam.trim()}&rdquo;
+                  </button>
+                )}
+              </div>
+
+              <div className="relative">
+                <Search className="w-4 h-4 text-amber-600/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={gotramSearchQuery}
+                  onChange={(e) => {
+                    setGotramSearchQuery(e.target.value.toUpperCase());
+                    setGotramLookupMsg(null);
+                  }}
+                  placeholder="Type your family's Sankethanamam (e.g. AKRAMULAKULA, KAMALAKULA)..."
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-amber-400/50 bg-white dark:bg-stone-900 text-xs font-mono uppercase text-stone-900 dark:text-stone-100 placeholder:normal-case placeholder:font-sans focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+
+              {gotramLookupMsg && (
+                <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>{gotramLookupMsg}</span>
+                </p>
+              )}
+
+              {gotramSearchQuery.trim().length >= 2 && (() => {
+                const q = gotramSearchQuery.trim().toUpperCase();
+                const matches = GOTHIRAM_DATA.flatMap((g) =>
+                  g.sankethanamams
+                    .filter((s) => s.toUpperCase().includes(q))
+                    .map((s) => ({ gotram: g, sankethanamam: s }))
+                ).slice(0, 8);
+
+                if (matches.length === 0) {
+                  return (
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                      No Sankethanamam matching &ldquo;{q}&rdquo; found. Try a shorter spelling.
+                    </p>
+                  );
+                }
+
+                return (
+                  <div className="max-h-44 overflow-y-auto rounded-xl border border-amber-300/60 dark:border-stone-700 bg-white dark:bg-stone-900 divide-y divide-stone-100 dark:divide-stone-800">
+                    {matches.map((m) => (
+                      <button
+                        key={`${m.gotram.id}-${m.sankethanamam}`}
+                        type="button"
+                        onClick={() => {
+                          setGotram(`${m.gotram.id} - ${m.gotram.name}`);
+                          setSankethanamam(m.sankethanamam);
+                          setGotramSearchQuery('');
+                          setGotramLookupMsg(`Selected ${m.gotram.id} - ${m.gotram.name} (${m.sankethanamam})`);
+                        }}
+                        className="w-full px-3 py-2 text-left hover:bg-amber-50 dark:hover:bg-stone-800 transition-colors flex items-center justify-between gap-2 text-xs cursor-pointer"
+                      >
+                        <span className="font-mono font-bold text-devotional-maroon dark:text-amber-300">
+                          {m.sankethanamam}
+                        </span>
+                        <span className="text-[11px] text-stone-600 dark:text-stone-400 truncate">
+                          {m.gotram.id} - {m.gotram.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
 
             <NakshatraSelect

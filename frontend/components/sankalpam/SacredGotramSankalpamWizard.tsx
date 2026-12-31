@@ -353,9 +353,9 @@ export default function SacredGotramSankalpamWizard() {
           console.warn('[save_devotee_sankalpam RPC error]:', rpcErr);
         }
 
-        // 2. Direct profiles upsert with sankalpam_completed: true
+        // 2. Direct profiles upsert with sankalpam_completed: true (+ country & state)
         try {
-          await supabase.from('profiles').upsert({
+          const baseProfilePayload = {
             id: userId,
             email: devoteeEmail,
             full_name: devotee.fullName,
@@ -364,7 +364,18 @@ export default function SacredGotramSankalpamWizard() {
             sankethanamam: selectedSankethanamam,
             sankalpam_completed: true,
             updated_at: new Date().toISOString(),
+          };
+
+          const { error: upsertErr } = await supabase.from('profiles').upsert({
+            ...baseProfilePayload,
+            country: selectedCountry,
+            state: selectedCountry === 'India' ? selectedState : null,
           });
+
+          // Graceful fallback if the country/state migration has not been applied yet
+          if (upsertErr && /country|state/i.test(upsertErr.message || '')) {
+            await supabase.from('profiles').upsert(baseProfilePayload);
+          }
         } catch (pErr) {
           console.warn('[Profiles direct upsert error]:', pErr);
         }

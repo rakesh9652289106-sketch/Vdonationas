@@ -1,94 +1,63 @@
 import { NextRequest, NextResponse } from 'next/server';
-import http from 'node:http';
 
-function forwardRequest(options: {
-  method: string;
-  path: string;
-  headers?: Record<string, string>;
-  body?: string;
-}): Promise<{ status: number; data: any }> {
-  return new Promise((resolve, reject) => {
-    const req = http.request(
+/**
+ * Legacy Express proxy retired in favor of:
+ *   - Direct Supabase client + RLS for data reads/writes
+ *   - Vercel Serverless API routes / Supabase Edge Functions for secret-key logic
+ *
+ * If a separate backend is temporarily needed, set BACKEND_URL in your environment.
+ */
+async function handleProxy(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> | { path: string[] } },
+  method: 'GET' | 'POST'
+) {
+  const backendUrl = process.env.BACKEND_URL;
+  if (!backendUrl) {
+    return NextResponse.json(
       {
-        hostname: '127.0.0.1',
-        port: Number(process.env.BACKEND_PORT || 8000),
-        path: options.path,
-        method: options.method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(options.headers || {}),
-        },
+        error: 'Legacy Express proxy has been retired.',
+        message: 'Use Supabase directly or Vercel API routes / Supabase Edge Functions.',
       },
-      (res) => {
-        let rawData = '';
-        res.setEncoding('utf8');
-        res.on('data', (chunk) => {
-          rawData += chunk;
-        });
-        res.on('end', () => {
-          try {
-            const parsed = JSON.parse(rawData);
-            resolve({ status: res.statusCode || 200, data: parsed });
-          } catch {
-            resolve({ status: res.statusCode || 200, data: rawData });
-          }
-        });
-      }
+      { status: 410 }
     );
+  }
 
-    req.on('error', (err) => {
-      reject(err);
+  try {
+    const resolvedParams = await Promise.resolve(context.params);
+    const subpath = resolvedParams.path ? resolvedParams.path.join('/') : '';
+    const search = request.nextUrl.search || '';
+    const targetUrl = `${backendUrl.replace(/\/$/, '')}/api/v1/${subpath}${search}`;
+
+    const res = await fetch(targetUrl, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: method === 'POST' ? await request.text() : undefined,
+      cache: 'no-store',
     });
 
-    if (options.body) {
-      req.write(options.body);
+    const raw = await res.text();
+    try {
+      return NextResponse.json(JSON.parse(raw), { status: res.status });
+    } catch {
+      return NextResponse.json({ data: raw }, { status: res.status });
     }
-    req.end();
-  });
+  } catch (err) {
+    console.warn(`[Proxy ${method}] Forward failed:`, err);
+    return NextResponse.json({ error: 'Upstream backend connection failure' }, { status: 502 });
+  }
 }
 
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> | { path: string[] } }
 ) {
-  try {
-    const resolvedParams = await Promise.resolve(context.params);
-    const subpath = resolvedParams.path ? resolvedParams.path.join('/') : '';
-    const search = request.nextUrl.search || '';
-    const cleanPath = `/api/v1/${subpath}${subpath.endsWith('/') ? '' : '/'}${search}`;
-
-    const { status, data } = await forwardRequest({
-      method: 'GET',
-      path: cleanPath,
-    });
-
-    return NextResponse.json(data, { status });
-  } catch (error) {
-    console.warn('[Proxy GET] Error forwarding to Django (port 6000):', error);
-    return NextResponse.json({ error: 'Backend connection failure' }, { status: 502 });
-  }
+  return handleProxy(request, context, 'GET');
 }
 
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> | { path: string[] } }
 ) {
-  try {
-    const resolvedParams = await Promise.resolve(context.params);
-    const subpath = resolvedParams.path ? resolvedParams.path.join('/') : '';
-    const search = request.nextUrl.search || '';
-    const cleanPath = `/api/v1/${subpath}${subpath.endsWith('/') ? '' : '/'}${search}`;
-    const body = await request.text();
-
-    const { status, data } = await forwardRequest({
-      method: 'POST',
-      path: cleanPath,
-      body,
-    });
-
-    return NextResponse.json(data, { status });
-  } catch (error) {
-    console.warn('[Proxy POST] Error forwarding to Django (port 6000):', error);
-    return NextResponse.json({ error: 'Backend connection failure' }, { status: 502 });
-  }
+  return handleProxy(request, context, 'POST');
 }

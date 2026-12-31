@@ -9,7 +9,7 @@ export default function DevoteeFestivalsPage() {
   const { t } = useLanguage();
 
   return (
-    <div className="max-w-4xl mx-auto py-12 px-4 space-y-6 text-center font-sans">
+    <div className="max-w-4xl mx-auto py-8 sm:py-12 px-0 sm:px-4 space-y-6 text-center font-sans">
       <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-950/80 border border-amber-400 flex items-center justify-center mx-auto text-devotional-saffron shadow-[0_0_25px_rgba(212,175,55,0.3)]">
         <Calendar className="w-8 h-8 text-devotional-saffron" />
       </div>

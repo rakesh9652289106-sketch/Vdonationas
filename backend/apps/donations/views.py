@@ -10,7 +10,11 @@ from apps.temples.models import Temple
 class DonationListCreateView(generics.ListCreateAPIView):
     queryset = Donation.objects.all().order_by('-created_at')
     serializer_class = DonationSerializer
-    permission_classes = [permissions.AllowAny]
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [permissions.AllowAny()]
+        return [permissions.IsAuthenticated()]
 
     def perform_create(self, serializer):
         don_id = f"DON-2026-{random.randint(10000, 99999)}"
@@ -28,5 +32,5 @@ class DonationListCreateView(generics.ListCreateAPIView):
 class DonationDetailView(generics.RetrieveAPIView):
     queryset = Donation.objects.all()
     serializer_class = DonationSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
     lookup_field = 'donation_id'

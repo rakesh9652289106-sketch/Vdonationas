@@ -22,7 +22,7 @@ from .serializers import (
 )
 
 class InitiativeListCreateView(generics.ListCreateAPIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get_serializer_class(self):
         if self.request.method == 'POST':
@@ -88,7 +88,7 @@ class InitiativeListCreateView(generics.ListCreateAPIView):
 class InitiativeDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Initiative.objects.all().prefetch_related('breakdown_items', 'updates', 'expenses', 'audit_logs')
     serializer_class = InitiativeDetailSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     lookup_field = 'code'
 
     def get_object(self):
@@ -101,7 +101,7 @@ class InitiativeDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class InitiativeStatusTransitionView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, code):
         try:
@@ -144,7 +144,7 @@ class InitiativeStatusTransitionView(APIView):
 
 
 class InitiativeStageUpdateView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, code):
         try:
@@ -178,7 +178,7 @@ class InitiativeStageUpdateView(APIView):
 
 class InitiativeExpenseListCreateView(generics.ListCreateAPIView):
     serializer_class = InitiativeExpenseSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
         code = self.kwargs.get('code')
@@ -209,7 +209,7 @@ class InitiativeExpenseListCreateView(generics.ListCreateAPIView):
 
 class InitiativeUpdateListCreateView(generics.ListCreateAPIView):
     serializer_class = InitiativeUpdateSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
         code = self.kwargs.get('code')

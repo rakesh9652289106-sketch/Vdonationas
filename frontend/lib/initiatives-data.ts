@@ -778,6 +778,10 @@ export function normalizeInitiative(raw: any): Initiative {
     const parsed = new Date(scheduled_publish_at);
     if (!isNaN(parsed.getTime())) {
       scheduled_publish_at = parsed.toISOString();
+      // Auto-promote to PUBLISHED once the scheduled launch time has arrived/passed
+      if (computedStatus === 'SCHEDULED' && parsed.getTime() <= Date.now()) {
+        computedStatus = 'PUBLISHED';
+      }
     }
   } else if (computedStatus === 'SCHEDULED') {
     // Only generate default upcoming Brahma Muhurtham if completely missing
@@ -937,13 +941,26 @@ export function isWithin24HoursOfRelease(initiative: Initiative): boolean {
   return diff > 0 && diff <= 24 * 60 * 60 * 1000;
 }
 
-// User Rule: When countdown starts OR within 24 hours of release, then only should a scheduled initiative be visible to users
+// Returns true once a scheduled initiative's launch timestamp has been reached/passed
+export function isScheduledLaunchReached(initiative: Initiative): boolean {
+  if (initiative.status !== 'SCHEDULED' || !initiative.scheduled_publish_at) {
+    return false;
+  }
+  const publishMs = new Date(initiative.scheduled_publish_at).getTime();
+  return !isNaN(publishMs) && publishMs <= Date.now();
+}
+
+// User Rule: Visible to users when PUBLISHED, once countdown reaches zero, OR during countdown/24h window
 export function isInitiativeVisibleToUsers(initiative: Initiative): boolean {
   if (initiative.status === 'PUBLISHED') {
     return true;
   }
   if (initiative.status === 'SCHEDULED') {
-    return isWithin24HoursOfRelease(initiative) || isInitiativeTeaserVisible(initiative);
+    return (
+      isScheduledLaunchReached(initiative) ||
+      isWithin24HoursOfRelease(initiative) ||
+      isInitiativeTeaserVisible(initiative)
+    );
   }
   return false;
 }
@@ -1020,6 +1037,24 @@ export async function getInitiatives(filters?: { status?: string; type?: string;
     const { data, error } = await query.order('created_at', { ascending: false });
 
     if (!error && data && data.length > 0) {
+      // Detect any DB rows that were still SCHEDULED even though launch time passed
+      const overdueIds = data
+        .filter(
+          (row: any) =>
+            row.status === 'SCHEDULED' &&
+            row.scheduled_publish_at &&
+            new Date(row.scheduled_publish_at).getTime() <= Date.now()
+        )
+        .map((row: any) => row.id)
+        .filter(Boolean);
+
+      if (overdueIds.length > 0) {
+        void supabase
+          .from('initiatives')
+          .update({ status: 'PUBLISHED', updated_at: new Date().toISOString() })
+          .in('id', overdueIds);
+      }
+
       let mapped = data.map(mapSupabaseToInitiative);
       if (filters?.status === 'PUBLISHED') {
         mapped = mapped.filter(isInitiativeVisibleToUsers);

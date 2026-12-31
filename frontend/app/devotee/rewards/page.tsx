@@ -134,7 +134,7 @@ export default function DevoteeRewardsPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto font-sans px-3 sm:px-0">
+    <div className="space-y-4 sm:space-y-6 max-w-4xl mx-auto font-sans px-0 sm:px-2">
       {/* 3D DEVOTIONAL HEADER BANNER */}
       <div className="bg-gradient-to-r from-devotional-maroon via-devotional-maroon-dark to-stone-950 text-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border border-devotional-gold/40 relative overflow-hidden">
         <div className="space-y-1 relative z-10">

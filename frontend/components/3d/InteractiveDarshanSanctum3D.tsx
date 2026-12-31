@@ -1029,9 +1029,14 @@ export default function InteractiveDarshanSanctum3D({
     camera.position.set(0, 2.2, 7.8);
     camera.lookAt(0, 2.2, 0);
 
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+    const isMobileViewport = width < 768;
+    const renderer = new THREE.WebGLRenderer({
+      alpha: true,
+      antialias: !isMobileViewport,
+      powerPreference: 'high-performance',
+    });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.25 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
     container.appendChild(renderer.domElement);
@@ -1211,21 +1216,42 @@ export default function InteractiveDarshanSanctum3D({
 
     // 5.5. Sanctum Garbha Griha Temple Backdrop Wall & Polished Granite Floor
     const textureLoader = new THREE.TextureLoader();
+    textureLoader.setCrossOrigin('anonymous');
+
+    const loadTextureWithFallback = (
+      urls: string[],
+      onLoad: (tex: THREE.Texture) => void,
+      idx = 0
+    ) => {
+      if (idx >= urls.length) return;
+      textureLoader.load(
+        urls[idx],
+        (tex) => onLoad(tex),
+        undefined,
+        () => {
+          console.warn(`[3D Sanctum] Failed to load texture ${urls[idx]}, trying fallback...`);
+          loadTextureWithFallback(urls, onLoad, idx + 1);
+        }
+      );
+    };
 
     const backdropGeo = new THREE.PlaneGeometry(18.0, 10.5);
-    textureLoader.load('/images/temple_sanctum_backdrop.jpg', (backdropTex) => {
-      backdropTex.colorSpace = THREE.SRGBColorSpace;
-      backdropTex.minFilter = THREE.LinearFilter;
-      backdropTex.magFilter = THREE.LinearFilter;
-      const backdropMat = new THREE.MeshStandardMaterial({
-        map: backdropTex,
-        roughness: 0.82,
-        metalness: 0.12,
-      });
-      const backdropMesh = new THREE.Mesh(backdropGeo, backdropMat);
-      backdropMesh.position.set(0, 3.0, -1.6);
-      scene.add(backdropMesh);
-    });
+    loadTextureWithFallback(
+      ['/images/temple_sanctum_backdrop.jpg', '/welcome/welcome-desktop.jpg'],
+      (backdropTex) => {
+        backdropTex.colorSpace = THREE.SRGBColorSpace;
+        backdropTex.minFilter = THREE.LinearFilter;
+        backdropTex.magFilter = THREE.LinearFilter;
+        const backdropMat = new THREE.MeshStandardMaterial({
+          map: backdropTex,
+          roughness: 0.82,
+          metalness: 0.12,
+        });
+        const backdropMesh = new THREE.Mesh(backdropGeo, backdropMat);
+        backdropMesh.position.set(0, 3.0, -1.6);
+        scene.add(backdropMesh);
+      }
+    );
 
     const floorGeo = new THREE.PlaneGeometry(22, 12);
     const floorMat = new THREE.MeshStandardMaterial({
@@ -1257,23 +1283,31 @@ export default function InteractiveDarshanSanctum3D({
     haloMeshRef.current = haloMesh;
 
     // Murti Plane with High-Res Cropped Transparent Deity
-    textureLoader.load('/images/vasavi_darshan_murti_cropped.png', (texture) => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.minFilter = THREE.LinearFilter;
-      texture.magFilter = THREE.LinearFilter;
-      // Cropped aspect ratio: 284 / 585 ≈ 0.48547. Height = 3.8, Width = 1.845
-      const murtiGeo = new THREE.PlaneGeometry(1.85, 3.8);
-      const murtiMat = new THREE.MeshBasicMaterial({
-        map: texture,
-        transparent: true,
-        alphaTest: 0.05,
-        side: THREE.DoubleSide,
-      });
-      const murtiMesh = new THREE.Mesh(murtiGeo, murtiMat);
-      // Pedestal top is at y = 0.70; Murti height 3.8 centered at y = 2.60 places feet on pedestal
-      murtiMesh.position.set(0, 2.6, 0.05);
-      murtiGroup.add(murtiMesh);
-    });
+    loadTextureWithFallback(
+      [
+        '/images/vasavi_darshan_murti_cropped.png',
+        '/images/vasavi_darshan_murti.png',
+        '/images/vasavi_goddess_cutout.png',
+      ],
+      (texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.minFilter = THREE.LinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        // Cropped aspect ratio: 284 / 585 ≈ 0.48547. Height = 3.8, Width = 1.845
+        const murtiGeo = new THREE.PlaneGeometry(1.85, 3.8);
+        const murtiMat = new THREE.MeshBasicMaterial({
+          map: texture,
+          transparent: true,
+          alphaTest: 0.05,
+          side: THREE.DoubleSide,
+        });
+        const murtiMesh = new THREE.Mesh(murtiGeo, murtiMat);
+        // Pedestal top is at y = 0.70; Murti height 3.8 centered at y = 2.60 places feet on pedestal
+        murtiMesh.position.set(0, 2.6, 0.05);
+        murtiMesh.renderOrder = 2;
+        murtiGroup.add(murtiMesh);
+      }
+    );
     scene.add(murtiGroup);
 
     // 7. Upscaled Vedic Brass Temple Ghanta (Bell with Interlocking Links & Sacred Tassel)

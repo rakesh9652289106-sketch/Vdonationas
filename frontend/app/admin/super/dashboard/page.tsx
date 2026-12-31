@@ -18,7 +18,7 @@ import {
   Landmark,
   Trophy,
 } from 'lucide-react';
-import { useGopuramExplorerVisibility, useLeaderboardVisibility } from '@/lib/feature-flags';
+import { useGopuramExplorerVisibility, useLeaderboardVisibility, useDevaAIVisibility } from '@/lib/feature-flags';
 
 import { adminService } from '@/lib/supabase-service';
 import { supabase } from '@/lib/supabase';
@@ -26,6 +26,7 @@ import { supabase } from '@/lib/supabase';
 export default function SuperAdminDashboardPage() {
   const { isVisible: gopuramVisible, setVisibility: setGopuramVisible } = useGopuramExplorerVisibility();
   const { isVisible: leaderboardVisible, setVisibility: setLeaderboardVisible } = useLeaderboardVisibility();
+  const { isVisible: devaAIVisible, setVisibility: setDevaAIVisible } = useDevaAIVisibility();
   const { t } = useLanguage();
   const [temples, setTemples] = useState(MOCK_TEMPLES);
   const [metrics, setMetrics] = useState({
@@ -102,6 +103,19 @@ export default function SuperAdminDashboardPage() {
           >
             <Trophy className="w-4 h-4" />
             <span>Leaderboard: {leaderboardVisible ? 'Visible (ON)' : 'Hidden (OFF)'}</span>
+          </button>
+
+          <button
+            onClick={() => setDevaAIVisible(!devaAIVisible)}
+            className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md ${
+              devaAIVisible
+                ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300 hover:bg-emerald-500/30'
+                : 'bg-rose-500/20 border-rose-400/60 text-rose-300 hover:bg-rose-500/30'
+            }`}
+            title="Toggle Ask DevaAI Assistant Visibility for Users"
+          >
+            <Flame className="w-4 h-4" />
+            <span>Ask DevaAI: {devaAIVisible ? 'Visible (ON)' : 'Hidden (OFF)'}</span>
           </button>
 
           <Link

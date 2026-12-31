@@ -15,6 +15,7 @@ import { calculateDevoteeMedals, MEDAL_TIERS, MedalTier } from '@/lib/medals';
 import { useLanguage } from '@/lib/language-context';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
 import { useAuth } from '@/lib/auth-context';
+import { useDevaAIVisibility } from '@/lib/feature-flags';
 import {
   Heart,
   FileText,
@@ -44,6 +45,7 @@ export default function DevoteeDashboardPage() {
   const { t } = useLanguage();
   const { showAlert } = useConfirmAlert();
   const { user } = useAuth();
+  const { isVisible: devaAIVisible } = useDevaAIVisibility();
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -99,7 +101,7 @@ export default function DevoteeDashboardPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-4 sm:space-y-6 font-sans">
+    <div className="max-w-7xl mx-auto px-0 sm:px-4 lg:px-6 py-1 sm:py-4 space-y-4 sm:space-y-6 font-sans">
       {/* Sleek Devotional Hero Banner */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#4A101D] via-[#380B15] to-[#20050C] text-white p-5 sm:p-7 shadow-lg border border-amber-500/30 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div className="space-y-2 relative z-10 min-w-0">
@@ -121,12 +123,14 @@ export default function DevoteeDashboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-2 relative z-10 shrink-0">
-          <button
-            onClick={() => setShowDevaAI(true)}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-devotional-saffron to-amber-600 text-white font-bold text-xs hover:brightness-110 active-press transition-all flex items-center gap-1.5 shadow-xs"
-          >
-            <Bot className="w-4 h-4" /> Ask DevaAI
-          </button>
+          {devaAIVisible && (
+            <button
+              onClick={() => setShowDevaAI(true)}
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-devotional-saffron to-amber-600 text-white font-bold text-xs hover:brightness-110 active-press transition-all flex items-center gap-1.5 shadow-xs"
+            >
+              <Bot className="w-4 h-4" /> Ask DevaAI
+            </button>
+          )}
           <button
             onClick={handleDownloadAnnualStatement}
             className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-amber-200 border border-amber-400/30 font-bold text-xs active-press transition-colors flex items-center gap-1.5 shadow-xs"
@@ -415,7 +419,9 @@ export default function DevoteeDashboardPage() {
         />
       )}
 
-      <DevaAIAssistantModal isOpen={showDevaAI} onClose={() => setShowDevaAI(false)} />
+      {devaAIVisible && (
+        <DevaAIAssistantModal isOpen={showDevaAI} onClose={() => setShowDevaAI(false)} />
+      )}
     </div>
   );
 }

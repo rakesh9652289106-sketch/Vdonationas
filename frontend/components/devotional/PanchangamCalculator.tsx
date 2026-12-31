@@ -205,9 +205,13 @@ export default function PanchangamCalculator() {
         </div>
 
           {/* Trigger Input Field with Side Calendar Symbol & Telugu Tithi preview */}
-          <div
+          <button
+            type="button"
             onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-amber-500/30 hover:border-amber-400 text-amber-200 font-sans flex items-center justify-between cursor-pointer transition-all shadow-inner group select-none"
+            aria-expanded={isCalendarOpen}
+            aria-label="Open Telugu Panchangam Calendar"
+            title="Open Telugu Panchangam Calendar"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-amber-500/30 hover:border-amber-400 text-amber-200 font-sans flex items-center justify-between text-left cursor-pointer transition-all shadow-inner group select-none"
           >
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
@@ -223,14 +227,10 @@ export default function PanchangamCalculator() {
               </span>
             </div>
 
-            <button
-              type="button"
-              className="p-2 rounded-xl bg-amber-500/10 text-amber-400 group-hover:bg-amber-400 group-hover:text-stone-950 transition-colors"
-              title="Open Telugu Panchangam Calendar"
-            >
+            <span className="p-2 rounded-xl bg-amber-500/10 text-amber-400 group-hover:bg-amber-400 group-hover:text-stone-950 transition-colors">
               <CalendarIcon className="w-4 h-4" />
-            </button>
-          </div>
+            </span>
+          </button>
 
           {/* AUTHENTIC TELUGU PANCHANGAM CALENDAR POPOVER */}
           {isCalendarOpen && (

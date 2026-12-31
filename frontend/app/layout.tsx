@@ -13,6 +13,7 @@ import MobileNotificationSheet from '@/components/mobile/MobileNotificationSheet
 import { LanguageProvider } from '@/lib/language-context';
 import { ConfirmAlertProvider } from '@/lib/confirm-alert-context';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
+import { useDevaAIVisibility } from '@/lib/feature-flags';
 import { MOCK_USERS } from '@/lib/mock-data';
 import { UserRoleType } from '@/lib/types';
 import { isSuperAdminUser, isTempleAdminUser, isFinanceAdminUser } from '@/lib/rbac';
@@ -23,6 +24,7 @@ function LayoutShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { isAuthenticated, isHydrated, user } = useAuth();
   const [isAiOpen, setIsAiOpen] = useState(false);
+  const { isVisible: devaAIVisible } = useDevaAIVisibility();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState(MOCK_USERS[3]);
@@ -148,18 +150,22 @@ function LayoutShell({ children }: { children: React.ReactNode }) {
         onClose={() => setIsNotificationOpen(false)}
       />
 
-      {/* Floating DevaAI Assistant Button */}
-      <button
-        onClick={() => setIsAiOpen(true)}
-        className="fixed bottom-24 right-3.5 sm:bottom-6 sm:right-6 z-40 p-2.5 sm:p-3.5 bg-gradient-to-r from-devotional-maroon via-devotional-saffron to-amber-600 text-white rounded-full shadow-2xl hover:scale-105 active-press transition-all flex items-center gap-2 border-2 border-amber-300 group cursor-pointer"
-        title="Open DevaAI Assistant"
-      >
-        <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 group-hover:rotate-12 transition-transform" />
-        <span className="text-xs font-bold font-serif hidden sm:inline">Ask DevaAI</span>
-      </button>
+      {/* Floating DevaAI Assistant Button (controlled by Super Admin flag) */}
+      {devaAIVisible && (
+        <>
+          <button
+            onClick={() => setIsAiOpen(true)}
+            className="fixed bottom-24 right-3.5 sm:bottom-6 sm:right-6 z-40 p-2.5 sm:p-3.5 bg-gradient-to-r from-devotional-maroon via-devotional-saffron to-amber-600 text-white rounded-full shadow-2xl hover:scale-105 active-press transition-all flex items-center gap-2 border-2 border-amber-300 group cursor-pointer"
+            title="Open DevaAI Assistant"
+          >
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 group-hover:rotate-12 transition-transform" />
+            <span className="text-xs font-bold font-serif hidden sm:inline">Ask DevaAI</span>
+          </button>
 
-      {/* DevaAI Modal */}
-      <DevaAIAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} />
+          {/* DevaAI Modal */}
+          <DevaAIAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} />
+        </>
+      )}
     </>
   );
 }

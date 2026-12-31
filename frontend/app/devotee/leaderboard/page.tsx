@@ -20,11 +20,13 @@ import { useLeaderboardVisibility } from '@/lib/feature-flags';
 import {
   LEADERBOARD_DATA,
   LEADERBOARD_MONTHS,
+  LeaderboardEntry,
   LeaderboardRegion,
   formatINR,
 } from '@/lib/leaderboard-data';
 import { INDIA_STATES, MAIN_COUNTRIES } from '@/lib/locations';
 import { useAuth } from '@/lib/auth-context';
+import { supabase } from '@/lib/supabase';
 
 const OTHER_COUNTRIES = MAIN_COUNTRIES.filter((c) => c !== 'India');
 
@@ -42,6 +44,48 @@ export default function DevoteeLeaderboardPage() {
   const [countrySearch, setCountrySearch] = useState('');
   const [userCountry, setUserCountry] = useState<string>('');
   const [userState, setUserState] = useState<string>('');
+  const [liveEntries, setLiveEntries] = useState<LeaderboardEntry[] | null>(null);
+  const [isUsingLiveData, setIsUsingLiveData] = useState(false);
+
+  // Pull live monthly rankings from Supabase RPC (gracefully falls back to sample data until migration is run)
+  useEffect(() => {
+    let isMounted = true;
+    setLiveEntries(null);
+    Promise.resolve(
+      supabase.rpc('get_monthly_leaderboard', {
+        p_month: selectedMonth,
+        p_region: activeRegion,
+        p_state: activeRegion === 'INDIA' && selectedState !== 'ALL' ? selectedState : null,
+        p_country: activeRegion === 'OTHER' && selectedCountry !== 'ALL' ? selectedCountry : null,
+        p_limit: 50,
+      })
+    )
+      .then(({ data, error }) => {
+        if (!isMounted) return;
+        if (!error && Array.isArray(data)) {
+          const mapped: LeaderboardEntry[] = data.map((row: any, idx: number) => ({
+            id: `live-${selectedMonth}-${activeRegion}-${idx}-${row.username}`,
+            username: row.username || 'sacred_devotee',
+            region: row.region === 'OTHER' ? 'OTHER' : 'INDIA',
+            country: row.country || 'India',
+            state: row.state || undefined,
+            month: selectedMonth,
+            amount: Number(row.total_amount || 0),
+            sevasCount: Number(row.seva_count || 0),
+          }));
+          setLiveEntries(mapped);
+          setIsUsingLiveData(true);
+        } else {
+          setIsUsingLiveData(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setIsUsingLiveData(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedMonth, activeRegion, selectedState, selectedCountry]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -103,8 +147,11 @@ export default function DevoteeLeaderboardPage() {
   const selectedMonthLabel =
     LEADERBOARD_MONTHS.find((m) => m.value === selectedMonth)?.label || selectedMonth;
 
-  // Ranked entries filtered by region, month, and optional state (India) or country (Other Countries)
+  // Ranked entries: live Supabase RPC data when migration is active, otherwise sample fallback
   const rankedEntries = useMemo(() => {
+    if (liveEntries !== null) {
+      return [...liveEntries].sort((a, b) => b.amount - a.amount);
+    }
     return LEADERBOARD_DATA.filter((entry) => {
       if (entry.region !== activeRegion) return false;
       if (entry.month !== selectedMonth) return false;
@@ -116,7 +163,7 @@ export default function DevoteeLeaderboardPage() {
       }
       return true;
     }).sort((a, b) => b.amount - a.amount);
-  }, [activeRegion, selectedMonth, selectedState, selectedCountry]);
+  }, [liveEntries, activeRegion, selectedMonth, selectedState, selectedCountry]);
 
   const topThree = rankedEntries.slice(0, 3);
   const remaining = rankedEntries.slice(3);
@@ -147,7 +194,7 @@ export default function DevoteeLeaderboardPage() {
 
   if (!leaderboardVisible && !isSuperAdmin) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-12 font-sans">
+      <div className="max-w-2xl mx-auto px-1 sm:px-4 py-10 font-sans">
         <div className="bg-white dark:bg-stone-900 rounded-3xl border border-stone-200 dark:border-stone-800 p-8 sm:p-10 text-center space-y-4 shadow-md">
           <div className="w-14 h-14 mx-auto rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300/70 flex items-center justify-center">
             <EyeOff className="w-7 h-7 text-devotional-maroon dark:text-amber-400" />
@@ -173,7 +220,7 @@ export default function DevoteeLeaderboardPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto font-sans px-3 sm:px-0 pb-10">
+    <div className="space-y-4 sm:space-y-6 max-w-4xl mx-auto font-sans px-0 sm:px-2 pb-8">
       {!leaderboardVisible && isSuperAdmin && (
         <div className="px-4 py-2.5 rounded-2xl bg-rose-500/15 border border-rose-400/50 text-rose-800 dark:text-rose-200 text-xs font-bold flex items-center justify-between gap-2">
           <span className="flex items-center gap-2">
@@ -762,10 +809,12 @@ export default function DevoteeLeaderboardPage() {
             </div>
           )}
 
-          {/* Subtle Sample Data Note */}
-          <p className="text-center text-[11px] text-stone-400 dark:text-stone-500">
-            Showing sample monthly rankings. Live totals will sync automatically once connected to monthly donation records.
-          </p>
+          {/* Subtle Data Source Note */}
+          {!isUsingLiveData && (
+            <p className="text-center text-[11px] text-stone-400 dark:text-stone-500">
+              Showing preview rankings until the Supabase leaderboard migration is applied.
+            </p>
+          )}
         </>
       )}
     </div>

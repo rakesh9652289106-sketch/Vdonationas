@@ -9,6 +9,7 @@ export const GOPURAM_EXPLORER_KEY = 'vdonations_feature_show_gopuram_explorer';
 export const LEADERBOARD_KEY = 'vdonations_feature_show_leaderboard';
 export const AARTI_THALI_KEY = 'vdonations_feature_show_aarti_thali';
 export const DARSHAN_PORTAL_KEY = 'vdonations_feature_show_darshan_portal';
+export const DEVA_AI_KEY = 'vdonations_feature_show_deva_ai';
 export const FEATURE_FLAGS_EVENT = 'vdonations_feature_flags_updated';
 
 export type PlatformFeatureFlags = {
@@ -16,19 +17,22 @@ export type PlatformFeatureFlags = {
   showLeaderboard: boolean;
   showAartiThali: boolean;
   showDarshanPortal: boolean;
+  showDevaAI: boolean;
 };
 
 type FlagColumn =
   | 'show_gopuram_explorer'
   | 'show_leaderboard'
   | 'show_aarti_thali'
-  | 'show_darshan_portal';
+  | 'show_darshan_portal'
+  | 'show_deva_ai';
 
 const KEY_BY_COLUMN: Record<FlagColumn, string> = {
   show_gopuram_explorer: GOPURAM_EXPLORER_KEY,
   show_leaderboard: LEADERBOARD_KEY,
   show_aarti_thali: AARTI_THALI_KEY,
   show_darshan_portal: DARSHAN_PORTAL_KEY,
+  show_deva_ai: DEVA_AI_KEY,
 };
 
 const DETAIL_BY_COLUMN: Record<FlagColumn, keyof PlatformFeatureFlags> = {
@@ -36,6 +40,7 @@ const DETAIL_BY_COLUMN: Record<FlagColumn, keyof PlatformFeatureFlags> = {
   show_leaderboard: 'showLeaderboard',
   show_aarti_thali: 'showAartiThali',
   show_darshan_portal: 'showDarshanPortal',
+  show_deva_ai: 'showDevaAI',
 };
 
 function readLocalFlag(key: string): boolean {
@@ -75,7 +80,7 @@ function initRemoteFeatureFlagsSync(): void {
   Promise.resolve(
     supabase
       .from('platform_settings')
-      .select('show_gopuram_explorer, show_leaderboard, show_aarti_thali, show_darshan_portal')
+      .select('show_gopuram_explorer, show_leaderboard, show_aarti_thali, show_darshan_portal, show_deva_ai')
       .eq('id', 1)
       .maybeSingle()
   )
@@ -149,6 +154,14 @@ export function getDarshanPortalVisibility(): boolean {
 export function setDarshanPortalVisibility(visible: boolean): void {
   writeLocalFlag(DARSHAN_PORTAL_KEY, visible, 'showDarshanPortal');
   void persistRemoteFlag('show_darshan_portal', visible);
+}
+
+export function getDevaAIVisibility(): boolean {
+  return readLocalFlag(DEVA_AI_KEY);
+}
+export function setDevaAIVisibility(visible: boolean): void {
+  writeLocalFlag(DEVA_AI_KEY, visible, 'showDevaAI');
+  void persistRemoteFlag('show_deva_ai', visible);
 }
 
 export function checkIsSuperAdmin(user?: any, activeRole?: string): boolean {
@@ -228,4 +241,8 @@ export function useAartiThaliVisibility() {
 
 export function useDarshanPortalVisibility() {
   return useSyncedFlag('showDarshanPortal', getDarshanPortalVisibility, setDarshanPortalVisibility);
+}
+
+export function useDevaAIVisibility() {
+  return useSyncedFlag('showDevaAI', getDevaAIVisibility, setDevaAIVisibility);
 }
