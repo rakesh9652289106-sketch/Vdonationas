@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import {
   PieChart as LucidePieChart,
@@ -272,10 +272,17 @@ const FY_DATA: Record<
 export default function DevoteeAnalyticsAndStatementPage() {
   const { t } = useLanguage();
   const { user } = useAuth();
-  const devoteeName = user?.fullName || (typeof window !== 'undefined' ? localStorage.getItem('vdonations_devotee_name') || 'Sri Vasavi Devotee' : 'Sri Vasavi Devotee');
-  const devoteeEmail = user?.email || (typeof window !== 'undefined' ? localStorage.getItem('vdonations_devotee_email') || 'devotee@vasavi.dev' : 'devotee@vasavi.dev');
-  const devoteeMobile = user?.mobile || (typeof window !== 'undefined' ? localStorage.getItem('vdonations_devotee_mobile') || '+91 9848012345' : '+91 9848012345');
-  const devoteeGotram = user?.gotram || (typeof window !== 'undefined' ? localStorage.getItem('vdonations_selected_gotram') || '' : '');
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const devoteeName = user?.fullName || (isMounted ? localStorage.getItem('vdonations_devotee_name') || 'Sri Vasavi Devotee' : 'Sri Vasavi Devotee');
+  const devoteeEmail = user?.email || (isMounted ? localStorage.getItem('vdonations_devotee_email') || 'devotee@vasavi.dev' : 'devotee@vasavi.dev');
+  const rawMobile = user?.mobile || (isMounted ? localStorage.getItem('vdonations_devotee_mobile') || '' : '');
+  const devoteeMobile = rawMobile && rawMobile.trim().toUpperCase() !== 'N/A' ? rawMobile.trim() : '+91 9848012345';
+  const devoteeGotram = user?.gotram || (isMounted ? localStorage.getItem('vdonations_selected_gotram') || '' : '');
 
   const [selectedFY, setSelectedFY] = useState<string>('2025-2026');
   const [activeTab, setActiveTab] = useState<'analytics' | 'statement' | 'combined'>('combined');
@@ -507,36 +514,40 @@ export default function DevoteeAnalyticsAndStatementPage() {
               </div>
 
               <div className="h-72 w-full pt-2">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={currentData.monthly}>
-                    <defs>
-                      <linearGradient id="sevaAreaGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#D4AF37" stopOpacity={0.8} />
-                        <stop offset="95%" stopColor="#D4AF37" stopOpacity={0.05} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
-                    <XAxis dataKey="month" stroke="#78716c" fontSize={11} />
-                    <YAxis
-                      stroke="#78716c"
-                      fontSize={11}
-                      tickFormatter={(val) => `₹${val / 1000}k`}
-                    />
-                    <Tooltip
-                      formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Offering Amount']}
-                      labelFormatter={(label) => `Month: ${label} (FY ${selectedFY})`}
-                      contentStyle={{ backgroundColor: '#1C1917', borderColor: '#D4AF37', color: '#FFF', borderRadius: '16px' }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="amount"
-                      stroke="#D4AF37"
-                      strokeWidth={3}
-                      fillOpacity={1}
-                      fill="url(#sevaAreaGradient)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                {isMounted ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={currentData.monthly}>
+                      <defs>
+                        <linearGradient id="sevaAreaGradient" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#D4AF37" stopOpacity={0.8} />
+                          <stop offset="95%" stopColor="#D4AF37" stopOpacity={0.05} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                      <XAxis dataKey="month" stroke="#78716c" fontSize={11} />
+                      <YAxis
+                        stroke="#78716c"
+                        fontSize={11}
+                        tickFormatter={(val) => `₹${val / 1000}k`}
+                      />
+                      <Tooltip
+                        formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Offering Amount']}
+                        labelFormatter={(label) => `Month: ${label} (FY ${selectedFY})`}
+                        contentStyle={{ backgroundColor: '#1C1917', borderColor: '#D4AF37', color: '#FFF', borderRadius: '16px' }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="amount"
+                        stroke="#D4AF37"
+                        strokeWidth={3}
+                        fillOpacity={1}
+                        fill="url(#sevaAreaGradient)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-full w-full rounded-2xl bg-stone-100 dark:bg-stone-800/60 animate-pulse" />
+                )}
               </div>
             </div>
 
@@ -550,27 +561,31 @@ export default function DevoteeAnalyticsAndStatementPage() {
               </div>
 
               <div className="h-52 flex items-center justify-center relative">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RechartsPie>
-                    <Pie
-                      data={currentData.categories}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={55}
-                      outerRadius={80}
-                      paddingAngle={4}
-                      dataKey="value"
-                    >
-                      {currentData.categories.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Contributed']}
-                      contentStyle={{ backgroundColor: '#1C1917', borderColor: '#D4AF37', color: '#FFF', borderRadius: '12px' }}
-                    />
-                  </RechartsPie>
-                </ResponsiveContainer>
+                {isMounted ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RechartsPie>
+                      <Pie
+                        data={currentData.categories}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={55}
+                        outerRadius={80}
+                        paddingAngle={4}
+                        dataKey="value"
+                      >
+                        {currentData.categories.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Contributed']}
+                        contentStyle={{ backgroundColor: '#1C1917', borderColor: '#D4AF37', color: '#FFF', borderRadius: '12px' }}
+                      />
+                    </RechartsPie>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-44 w-44 rounded-full bg-stone-100 dark:bg-stone-800/60 animate-pulse" />
+                )}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                   <span className="text-[10px] text-stone-500 font-bold uppercase">Total</span>
                   <span className="font-serif font-bold text-sm text-devotional-maroon dark:text-amber-400">

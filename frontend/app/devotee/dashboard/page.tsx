@@ -44,7 +44,13 @@ export default function DevoteeDashboardPage() {
   const { t } = useLanguage();
   const { showAlert } = useConfirmAlert();
   const { user } = useAuth();
-  const devoteeDisplayName = user?.fullName || (typeof window !== 'undefined' ? localStorage.getItem('vdonations_devotee_name') || 'Sri Vasavi Devotee' : 'Sri Vasavi Devotee');
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const devoteeDisplayName = user?.fullName || (isMounted ? localStorage.getItem('vdonations_devotee_name') || 'Sri Vasavi Devotee' : 'Sri Vasavi Devotee');
   const [activeReceipt, setActiveReceipt] = useState<any | null>(null);
   const [activeCertificate, setActiveCertificate] = useState<any | null>(null);
   const [showDevaAI, setShowDevaAI] = useState(false);
@@ -95,17 +101,17 @@ export default function DevoteeDashboardPage() {
   return (
     <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-4 sm:space-y-6 font-sans">
       {/* Sleek Devotional Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#4A101D] via-[#380B15] to-[#20050C] text-white p-5 sm:p-7 shadow-lg border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="space-y-1.5 relative z-10">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#4A101D] via-[#380B15] to-[#20050C] text-white p-5 sm:p-7 shadow-lg border border-amber-500/30 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div className="space-y-2 relative z-10 min-w-0">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold uppercase tracking-wider border border-amber-400/30">
-            <Flame className="w-3.5 h-3.5 text-devotional-saffron" /> {t('navDevoteeDashboard')}
+            <Flame className="w-3.5 h-3.5 text-devotional-saffron shrink-0" /> {t('navDevoteeDashboard')}
           </div>
-          <h1 className="text-xl sm:text-3xl font-serif font-bold text-white flex flex-wrap items-center gap-2">
-            Sri Vasavi Matha welcomes you 🙏
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-serif font-bold text-white flex flex-wrap items-center gap-x-2.5 gap-y-2 leading-tight">
+            <span>Sri Vasavi Matha welcomes you 🙏</span>
             {medalProgress.currentMedal && (
-              <span className="px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-amber-200 to-amber-300 text-amber-950 font-sans font-bold text-xs border border-amber-400/80 shadow-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 leading-none">
-                <span>{medalProgress.currentMedal.badge}</span>
-                <span>{medalProgress.currentMedal.name}</span>
+              <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 via-amber-200 to-amber-300 text-amber-950 font-sans font-bold text-[11px] sm:text-xs border border-amber-400/80 shadow-xs inline-flex items-center gap-1.5 max-w-full leading-none">
+                <span className="shrink-0">{medalProgress.currentMedal.badge}</span>
+                <span className="truncate">{medalProgress.currentMedal.name}</span>
               </span>
             )}
           </h1>
@@ -114,7 +120,7 @@ export default function DevoteeDashboardPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 relative z-10">
+        <div className="flex flex-wrap gap-2 relative z-10 shrink-0">
           <button
             onClick={() => setShowDevaAI(true)}
             className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-devotional-saffron to-amber-600 text-white font-bold text-xs hover:brightness-110 active-press transition-all flex items-center gap-1.5 shadow-xs"
@@ -131,49 +137,49 @@ export default function DevoteeDashboardPage() {
       </div>
 
       {/* DEVOTEE HIGHLIGHT METRIC CARDS */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white dark:bg-stone-900 p-4 sm:p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs hover:-translate-y-1 hover:shadow-lg transition-all duration-300 space-y-1.5">
-          <p className="text-xs text-stone-500 font-bold uppercase tracking-wider flex items-center gap-1">
-            <Heart className="w-3.5 h-3.5 text-devotional-saffron" /> Total Seva Contribution
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white dark:bg-stone-900 p-4 sm:p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs hover:-translate-y-1 hover:shadow-lg transition-all duration-300 space-y-1.5 min-w-0">
+          <p className="text-[11px] text-stone-500 font-bold uppercase tracking-wider flex items-center gap-1.5">
+            <Heart className="w-3.5 h-3.5 text-devotional-saffron shrink-0" /> Total Seva Contribution
           </p>
-          <p className="text-2xl font-bold font-serif text-devotional-maroon dark:text-amber-400">
+          <p className="text-xl sm:text-2xl font-bold font-serif text-devotional-maroon dark:text-amber-400 break-words">
             ₹{medalProgress.lifetimeSuccessfulTotal.toLocaleString('en-IN')}
           </p>
           <p className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
-            <ShieldCheck className="w-3 h-3" /> 100% 80G Tax-Exempt
+            <ShieldCheck className="w-3 h-3 shrink-0" /> 100% 80G Tax-Exempt
           </p>
         </div>
 
-        <div className="bg-white dark:bg-stone-900 p-4 sm:p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs hover:-translate-y-1 hover:shadow-lg transition-all duration-300 space-y-1.5">
-          <p className="text-xs text-stone-500 font-bold uppercase tracking-wider flex items-center gap-1">
-            <FileText className="w-3.5 h-3.5 text-amber-500" /> Total Offerings Made
+        <div className="bg-white dark:bg-stone-900 p-4 sm:p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs hover:-translate-y-1 hover:shadow-lg transition-all duration-300 space-y-1.5 min-w-0">
+          <p className="text-[11px] text-stone-500 font-bold uppercase tracking-wider flex items-center gap-1.5">
+            <FileText className="w-3.5 h-3.5 text-amber-500 shrink-0" /> Total Offerings Made
           </p>
-          <p className="text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
+          <p className="text-xl sm:text-2xl font-bold font-serif text-stone-900 dark:text-stone-100 break-words">
             {medalProgress.successfulDonationCount} Sevas
           </p>
           <p className="text-[10px] text-amber-700 font-semibold">{medalProgress.successfulDonationCount} Verifiable Receipts</p>
         </div>
 
-        <div className="bg-white dark:bg-stone-900 p-4 sm:p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs hover:-translate-y-1 hover:shadow-lg transition-all duration-300 space-y-1.5">
-          <p className="text-xs text-stone-500 font-bold uppercase tracking-wider flex items-center gap-1">
-            <Award className="w-3.5 h-3.5 text-emerald-500" /> Devotee Medal Tier
+        <div className="bg-white dark:bg-stone-900 p-4 sm:p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs hover:-translate-y-1 hover:shadow-lg transition-all duration-300 space-y-1.5 min-w-0">
+          <p className="text-[11px] text-stone-500 font-bold uppercase tracking-wider flex items-center gap-1.5">
+            <Award className="w-3.5 h-3.5 text-emerald-500 shrink-0" /> Devotee Medal Tier
           </p>
-          <div className="flex items-center gap-1.5">
-            <span className="text-xl">🏆</span>
-            <p className="text-xl font-bold font-serif text-amber-600">
+          <div className="flex items-start gap-1.5 min-w-0">
+            <span className="text-lg shrink-0 mt-0.5">🏆</span>
+            <p className="text-lg sm:text-xl font-bold font-serif text-amber-600 leading-tight break-words min-w-0">
               {medalProgress.currentMedal ? medalProgress.currentMedal.name : 'Swarna Seva'}
             </p>
           </div>
-          <p className="text-[10px] text-stone-500">
+          <p className="text-[10px] text-stone-500 break-words">
             Next Tier: {medalProgress.nextMedal ? medalProgress.nextMedal.name : 'Diamond'}
           </p>
         </div>
 
-        <div className="bg-white dark:bg-stone-900 p-4 sm:p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs hover:-translate-y-1 hover:shadow-lg transition-all duration-300 space-y-1.5">
-          <p className="text-xs text-stone-500 font-bold uppercase tracking-wider flex items-center gap-1">
-            <Repeat className="w-3.5 h-3.5 text-devotional-saffron" /> Monthly Autopay
+        <div className="bg-white dark:bg-stone-900 p-4 sm:p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs hover:-translate-y-1 hover:shadow-lg transition-all duration-300 space-y-1.5 min-w-0">
+          <p className="text-[11px] text-stone-500 font-bold uppercase tracking-wider flex items-center gap-1.5">
+            <Repeat className="w-3.5 h-3.5 text-devotional-saffron shrink-0" /> Monthly Autopay
           </p>
-          <p className="text-2xl font-bold font-serif text-emerald-600">
+          <p className="text-xl sm:text-2xl font-bold font-serif text-emerald-600 break-words">
             ₹1,016<span className="text-xs font-sans text-stone-500">/mo</span>
           </p>
           <p className="text-[10px] text-emerald-600 font-semibold">Nitya Annadanam Active</p>
@@ -243,17 +249,21 @@ export default function DevoteeDashboardPage() {
             <TrendingUp className="w-5 h-5 text-devotional-saffron" /> 2025-2026 Seva Contribution Trend
           </h3>
           <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyTrendData}>
-                <XAxis dataKey="month" stroke="#A8A29E" fontSize={11} />
-                <YAxis stroke="#A8A29E" fontSize={11} />
-                <Tooltip
-                  formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Amount']}
-                  contentStyle={{ backgroundColor: '#1C1917', borderColor: '#D4AF37', color: '#FFF', borderRadius: '12px' }}
-                />
-                <Bar dataKey="amount" fill="#D4AF37" radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            {isMounted ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={monthlyTrendData}>
+                  <XAxis dataKey="month" stroke="#A8A29E" fontSize={11} />
+                  <YAxis stroke="#A8A29E" fontSize={11} />
+                  <Tooltip
+                    formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Amount']}
+                    contentStyle={{ backgroundColor: '#1C1917', borderColor: '#D4AF37', color: '#FFF', borderRadius: '12px' }}
+                  />
+                  <Bar dataKey="amount" fill="#D4AF37" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full w-full rounded-2xl bg-stone-100 dark:bg-stone-800/60 animate-pulse" />
+            )}
           </div>
         </div>
 
@@ -262,27 +272,31 @@ export default function DevoteeDashboardPage() {
             <PieChart className="w-5 h-5 text-devotional-saffron" /> Seva Category Distribution
           </h3>
           <div className="h-64 flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <RechartsPie>
-                <Pie
-                  data={categoryDistribution}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={90}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
-                  {categoryDistribution.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Contributed']}
-                  contentStyle={{ backgroundColor: '#1C1917', borderColor: '#D4AF37', color: '#FFF', borderRadius: '12px' }}
-                />
-              </RechartsPie>
-            </ResponsiveContainer>
+            {isMounted ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <RechartsPie>
+                  <Pie
+                    data={categoryDistribution}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={90}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {categoryDistribution.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Contributed']}
+                    contentStyle={{ backgroundColor: '#1C1917', borderColor: '#D4AF37', color: '#FFF', borderRadius: '12px' }}
+                  />
+                </RechartsPie>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-44 w-44 rounded-full bg-stone-100 dark:bg-stone-800/60 animate-pulse" />
+            )}
           </div>
         </div>
       </div>

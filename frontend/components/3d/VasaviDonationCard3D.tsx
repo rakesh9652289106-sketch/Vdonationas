@@ -1,20 +1,38 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { MOCK_TEMPLES, MOCK_DONATIONS } from '@/lib/mock-data';
-import { templeService } from '@/lib/supabase-service';
+import { MOCK_TEMPLES } from '@/lib/mock-data';
+import { templeService, paymentGatewayService } from '@/lib/supabase-service';
 import { Temple } from '@/lib/types';
-import { calculateDevoteeMedals, MedalTier } from '@/lib/medals';
-import { Heart, Sparkles, ShieldCheck, Check, Lock, Flame } from 'lucide-react';
+import { MedalTier } from '@/lib/medals';
+import { Heart, Sparkles, ShieldCheck, Flame, Clock } from 'lucide-react';
 import VasaviDonationSuccessModal from './VasaviDonationSuccessModal';
 import MedalUnlockCelebrationModal from './MedalUnlockCelebrationModal';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
 import { DevotionalSelect } from '@/components/ui/DevotionalSelect';
+import { useRouter } from 'next/navigation';
 
 export default function VasaviDonationCard3D() {
   const { showAlert } = useConfirmAlert();
+  const router = useRouter();
   const [temples, setTemples] = useState<Temple[]>(MOCK_TEMPLES);
   const [selectedTempleId, setSelectedTempleId] = useState(MOCK_TEMPLES[0].id);
+  const [gatewayEnabled, setGatewayEnabled] = useState<boolean>(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    paymentGatewayService
+      .isEnabled()
+      .then((enabled) => {
+        if (isMounted) setGatewayEnabled(enabled);
+      })
+      .catch(() => {
+        if (isMounted) setGatewayEnabled(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -87,6 +105,8 @@ export default function VasaviDonationCard3D() {
     }
   };
 
+  const VERIFIED_STATUSES = ['SUCCESS', 'PAID', 'VERIFIED'];
+
   const handleDonateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (amount <= 0 || isNaN(amount)) {
@@ -97,45 +117,25 @@ export default function VasaviDonationCard3D() {
       });
       return;
     }
-    setIsProcessing(true);
 
-    const prevProgress = calculateDevoteeMedals(MOCK_DONATIONS);
+    // Never simulate a successful payment or issue a receipt/certificate
+    // while payment_gateway_config.enabled is false.
+    if (!gatewayEnabled) {
+      showAlert({
+        type: 'info',
+        title: 'Online Payments Coming Soon',
+        message:
+          'Online payment gateway is currently disabled while account activation is in progress. No payment has been processed and no receipt or certificate has been issued.',
+      });
+      return;
+    }
 
-    setTimeout(() => {
-      setIsProcessing(false);
-      const temple = temples.find((t) => t.id === selectedTempleId) || temples[0] || MOCK_TEMPLES[0];
-      const donId = `DON-2026-${Math.floor(10000 + Math.random() * 90000)}`;
-      const recId = `REC-VASAVI-${Math.floor(10000 + Math.random() * 90000)}`;
-
-      const newDonation = {
-        id: donId,
-        donationId: donId,
-        receiptNo: recId,
-        templeName: temple.name,
-        amount: amount,
-        categoryName: selectedCategory,
-        paymentMethod: paymentMethod,
-        status: 'SUCCESS',
-        createdAt: new Date().toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        }),
-      };
-
-      const updatedDonationsList = [newDonation, ...MOCK_DONATIONS];
-      const newProgress = calculateDevoteeMedals(updatedDonationsList);
-
-      setLastDonation(newDonation);
-      setShowSuccessModal(true);
-
-      if (
-        newProgress.currentMedal &&
-        (!prevProgress.currentMedal || newProgress.currentMedal.id !== prevProgress.currentMedal.id)
-      ) {
-        setUnlockedMedalAlert(newProgress.currentMedal);
-      }
-    }, 1200);
+    const params = new URLSearchParams({
+      templeId: selectedTempleId,
+      seva: selectedCategory,
+      amount: String(amount),
+    });
+    router.push(`/donate?${params.toString()}`);
   };
 
   return (
@@ -275,41 +275,61 @@ export default function VasaviDonationCard3D() {
               </div>
             </div>
 
-            {/* CTA Button + Security Notice */}
-            <div className="space-y-2">
+            {/* CTA Button + Security / Gateway Status Notice */}
+            <div className="space-y-2.5">
+              {!gatewayEnabled && (
+                <div className="rounded-xl border border-amber-400/60 bg-amber-50/90 dark:bg-amber-950/40 px-3.5 py-2.5 text-[11px] sm:text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                  <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <span>
+                    <strong>Online payments coming soon.</strong> Receipts and certificates are issued strictly after verified payment confirmation (<span className="font-mono">SUCCESS</span> / <span className="font-mono">PAID</span> / <span className="font-mono">VERIFIED</span>).
+                  </span>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={isProcessing}
-                className="w-full py-4 rounded-2xl bg-gradient-to-r from-devotional-maroon via-devotional-saffron to-amber-600 text-white font-serif font-bold text-base sm:text-lg shadow-xl hover:shadow-2xl hover:brightness-110 active:scale-[0.99] transition-all flex items-center justify-center gap-2 border border-devotional-gold/60 cursor-pointer"
+                className={`w-full py-4 rounded-2xl text-white font-serif font-bold text-base sm:text-lg shadow-xl transition-all flex items-center justify-center gap-2 border cursor-pointer ${
+                  gatewayEnabled
+                    ? 'bg-gradient-to-r from-devotional-maroon via-devotional-saffron to-amber-600 hover:shadow-2xl hover:brightness-110 active:scale-[0.99] border-devotional-gold/60'
+                    : 'bg-stone-600 dark:bg-stone-700 hover:bg-stone-700 border-stone-500/60'
+                }`}
               >
                 {isProcessing ? (
                   <span className="flex items-center gap-2 animate-pulse">
                     <Sparkles className="w-5 h-5 text-amber-300" /> Processing Sacred Offering...
                   </span>
-                ) : (
+                ) : gatewayEnabled ? (
                   <>
                     <Heart className="w-5 h-5 fill-current text-amber-300" /> Offer Seva of ₹
                     {amount.toLocaleString('en-IN')}
+                  </>
+                ) : (
+                  <>
+                    <Clock className="w-5 h-5 text-amber-300" /> Payments Paused (₹
+                    {amount.toLocaleString('en-IN')} Selected)
                   </>
                 )}
               </button>
 
               <div className="text-center text-[11px] text-stone-500 flex items-center justify-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>256-Bit Encrypted • Immediate Official Digital Seva Certificate</span>
+                <span>256-Bit Encrypted • Receipts issued only on verified payment</span>
               </div>
             </div>
           </div>
         </form>
       </div>
 
-      {/* 3D Success Modal */}
-      {showSuccessModal && lastDonation && (
-        <VasaviDonationSuccessModal
-          donationData={lastDonation}
-          onClose={() => setShowSuccessModal(false)}
-        />
-      )}
+      {/* 3D Success Modal — strictly gated on verified Supabase status */}
+      {showSuccessModal &&
+        lastDonation &&
+        VERIFIED_STATUSES.includes(String(lastDonation.status || '').toUpperCase()) && (
+          <VasaviDonationSuccessModal
+            donationData={lastDonation}
+            onClose={() => setShowSuccessModal(false)}
+          />
+        )}
 
       {/* Medal Unlock Alert Modal */}
       {unlockedMedalAlert && (

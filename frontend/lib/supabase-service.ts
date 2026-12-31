@@ -2,6 +2,42 @@ import { supabase, DbInitiative, DbDonation, DbReceipt, DbAutopaySubscription, D
 import { Temple, TempleManagementRequest, TempleInternalMessage } from './types';
 
 // ============================================================================
+// PAYMENT GATEWAY CONFIG SERVICE
+// ============================================================================
+export const paymentGatewayService = {
+  async getConfig(): Promise<{
+    provider: string;
+    enabled: boolean;
+    mode: string;
+  }> {
+    try {
+      const { data, error } = await supabase
+        .from('payment_gateway_config')
+        .select('provider, enabled, mode')
+        .limit(1)
+        .maybeSingle();
+
+      if (error || !data) {
+        return { provider: 'razorpay', enabled: false, mode: 'test' };
+      }
+
+      return {
+        provider: data.provider || 'razorpay',
+        enabled: Boolean(data.enabled),
+        mode: data.mode || 'test',
+      };
+    } catch {
+      return { provider: 'razorpay', enabled: false, mode: 'test' };
+    }
+  },
+
+  async isEnabled(): Promise<boolean> {
+    const config = await this.getConfig();
+    return config.enabled === true;
+  },
+};
+
+// ============================================================================
 // 1. INITIATIVES SERVICE
 // ============================================================================
 export const initiativesService = {
@@ -726,11 +762,18 @@ export const templeService = {
   },
 
   async getTempleById(id: string): Promise<Temple | null> {
-    const { data, error } = await supabase
-      .from('temples')
-      .select('*')
-      .eq('id', id)
-      .single();
+    if (!id) return null;
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    const normalizedCode = id === 'tpl-vasavi-01' ? 'TPL-VASAVI-001' : id;
+
+    let query = supabase.from('temples').select('*');
+    if (isUuid) {
+      query = query.eq('id', id);
+    } else {
+      query = query.ilike('code', normalizedCode);
+    }
+
+    const { data, error } = await query.maybeSingle();
 
     if (error || !data) return null;
 
@@ -754,7 +797,7 @@ export const templeService = {
       taxBenefitInfo: data.tax_benefit_info,
       logoUrl: data.logo_url || 'https://images.unsplash.com/photo-1609766857041-ed402ea8069a?w=150',
       bannerUrl: data.banner_url || 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=1200',
-      timings: data.timings || '05:00 AM - 09:00 PM',
+      timings: data.timings || '05:00 AM - 09:30 PM',
       verificationStatus: data.verification_status || 'VERIFIED',
       isActive: data.is_active !== false,
       gallery: [],

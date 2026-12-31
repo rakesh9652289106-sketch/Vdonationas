@@ -24,7 +24,7 @@ import { DevotionalSelect } from '@/components/ui/DevotionalSelect';
 import { NakshatraSelect, GotraSelect } from '@/components/ui/VedicSelects';
 import { recordInitiativeDonation } from '@/lib/initiatives-data';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
-import { donationsService, templeService } from '@/lib/supabase-service';
+import { donationsService, templeService, paymentGatewayService } from '@/lib/supabase-service';
 import { Temple } from '@/lib/types';
 import { useAuth } from '@/lib/auth-context';
 import { DEVOTIONAL_SEVAS, findDevotionalSeva, DevotionalSeva } from '@/lib/seva-data';
@@ -89,9 +89,15 @@ function DonationFormContent() {
   );
   const [customAmount, setCustomAmount] = useState('');
 
+  const sanitizeMobile = (val?: string | null) => {
+    if (!val) return '';
+    const trimmed = val.trim();
+    return trimmed.toUpperCase() === 'N/A' ? '' : trimmed;
+  };
+
   const [donorName, setDonorName] = useState<string>(() => (typeof window !== 'undefined' ? localStorage.getItem('vdonations_devotee_name') || '' : ''));
   const [donorEmail, setDonorEmail] = useState<string>(() => (typeof window !== 'undefined' ? localStorage.getItem('vdonations_devotee_email') || '' : ''));
-  const [donorPhone, setDonorPhone] = useState<string>(() => (typeof window !== 'undefined' ? localStorage.getItem('vdonations_devotee_mobile') || '' : ''));
+  const [donorPhone, setDonorPhone] = useState<string>(() => (typeof window !== 'undefined' ? sanitizeMobile(localStorage.getItem('vdonations_devotee_mobile')) : ''));
   const [donorPan, setDonorPan] = useState('');
   const [donorGotra, setDonorGotra] = useState<string>(() => (typeof window !== 'undefined' ? localStorage.getItem('vdonations_selected_gotram') || '' : ''));
   const [donorSankethanamam, setDonorSankethanamam] = useState<string>(() => (typeof window !== 'undefined' ? localStorage.getItem('vdonations_selected_sankethanamam') || '' : ''));
@@ -100,25 +106,42 @@ function DonationFormContent() {
   const [dedicationMsg, setDedicationMsg] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'QR' | 'CARD' | 'NETBANKING'>('UPI');
+  const [gatewayEnabled, setGatewayEnabled] = useState(false);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    paymentGatewayService
+      .isEnabled()
+      .then((enabled) => {
+        if (isMounted) setGatewayEnabled(enabled);
+      })
+      .catch(() => {
+        if (isMounted) setGatewayEnabled(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Auto-fill and reactively update devotee details
   React.useEffect(() => {
     if (user) {
       if (user.fullName) setDonorName(user.fullName);
       if (user.email) setDonorEmail(user.email);
-      if (user.mobile) setDonorPhone(user.mobile);
+      const cleanedUserMobile = sanitizeMobile(user.mobile);
+      setDonorPhone(cleanedUserMobile);
       if (user.gotram) setDonorGotra(user.gotram);
       if (user.sankethanamam) setDonorSankethanamam(user.sankethanamam);
     } else if (typeof window !== 'undefined') {
       const storedName = localStorage.getItem('vdonations_devotee_name');
       const storedEmail = localStorage.getItem('vdonations_devotee_email');
-      const storedPhone = localStorage.getItem('vdonations_devotee_mobile');
+      const storedPhone = sanitizeMobile(localStorage.getItem('vdonations_devotee_mobile'));
       const storedGotra = localStorage.getItem('vdonations_selected_gotram');
       const storedSankethanamam = localStorage.getItem('vdonations_selected_sankethanamam');
 
       if (storedName) setDonorName(storedName);
       if (storedEmail) setDonorEmail(storedEmail);
-      if (storedPhone) setDonorPhone(storedPhone);
+      setDonorPhone(storedPhone);
       if (storedGotra) setDonorGotra(storedGotra);
       if (storedSankethanamam) setDonorSankethanamam(storedSankethanamam);
     }
@@ -128,7 +151,7 @@ function DonationFormContent() {
       if (updated) {
         if (updated.fullName) setDonorName(updated.fullName);
         if (updated.email) setDonorEmail(updated.email);
-        if (updated.mobile) setDonorPhone(updated.mobile);
+        if (updated.mobile !== undefined) setDonorPhone(sanitizeMobile(updated.mobile));
         if (updated.gotram) setDonorGotra(updated.gotram);
         if (updated.sankethanamam !== undefined) setDonorSankethanamam(updated.sankethanamam);
       }
@@ -198,6 +221,16 @@ function DonationFormContent() {
   };
 
   const handleConfirmPayment = async () => {
+    if (!gatewayEnabled) {
+      showAlert({
+        type: 'info',
+        title: 'Online Payments Paused',
+        message:
+          'Online payment gateway is currently disabled while account activation is in progress. No payment has been processed and no receipt has been issued.',
+      });
+      return;
+    }
+
     setStep('VERIFYING');
     setIsProcessing(true);
 
@@ -740,6 +773,12 @@ function DonationFormContent() {
               </button>
             </div>
 
+            {!gatewayEnabled && (
+              <div className="rounded-2xl border border-amber-400/60 bg-amber-50/90 dark:bg-amber-950/40 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                <strong>Online payment gateway is currently disabled</strong> while account activation is in progress. No payment will be charged and receipts/certificates are issued strictly after verified <span className="font-mono font-bold">SUCCESS</span> / <span className="font-mono font-bold">PAID</span> / <span className="font-mono font-bold">VERIFIED</span> status.
+              </div>
+            )}
+
             <div className="flex gap-4 pt-4">
               <button
                 type="button"
@@ -750,11 +789,11 @@ function DonationFormContent() {
               </button>
               <button
                 type="button"
-                disabled={isProcessing}
+                disabled={isProcessing || !gatewayEnabled}
                 onClick={handleConfirmPayment}
-                className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-devotional-saffron to-amber-600 text-white font-bold text-sm hover:brightness-110 active-press transition-all shadow-gold disabled:opacity-60 flex items-center justify-center gap-2"
+                className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-devotional-saffron to-amber-600 text-white font-bold text-sm hover:brightness-110 active-press transition-all shadow-gold disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                {isProcessing ? 'Processing...' : 'Pay'}
+                {isProcessing ? 'Processing...' : gatewayEnabled ? 'Pay' : 'Payments Paused'}
               </button>
             </div>
           </div>

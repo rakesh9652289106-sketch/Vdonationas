@@ -471,7 +471,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const exploreAsGuest = () => {
     const guestUser: DevoteeUser = {
       fullName: 'Atithi Devotee (Guest)',
-      mobile: 'N/A',
+      mobile: '',
       email: 'atithi@vasavi.dev',
       gotram: 'General Devotee',
       role: 'guest',

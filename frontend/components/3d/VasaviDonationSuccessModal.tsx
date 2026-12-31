@@ -14,15 +14,20 @@ interface VasaviDonationSuccessModalProps {
     categoryName: string;
     paymentMethod: string;
     date: string;
+    status?: string;
   };
   onClose: () => void;
 }
+
+const VERIFIED_PAYMENT_STATUSES = ['SUCCESS', 'PAID', 'VERIFIED'];
 
 export default function VasaviDonationSuccessModal({
   donationData,
   onClose,
 }: VasaviDonationSuccessModalProps) {
   const [showCertificate, setShowCertificate] = useState(false);
+  const normalizedStatus = String(donationData?.status || '').toUpperCase();
+  const isVerified = VERIFIED_PAYMENT_STATUSES.includes(normalizedStatus);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/85 backdrop-blur-md animate-fadeIn">
@@ -49,15 +54,31 @@ export default function VasaviDonationSuccessModal({
 
         {/* Success Message */}
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-bold text-[10px] uppercase border border-amber-300">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> SEVA SUCCESSFULLY OFFERED 🙏
-          </div>
-          <h2 className="text-xl sm:text-2xl font-serif font-bold text-devotional-maroon dark:text-amber-400 mt-1">
-            May Sri Vasavi Kanyaka Parameswari bless you and your family.
-          </h2>
-          <p className="text-xs text-stone-600 dark:text-stone-300">
-            Your sacred Seva has been recorded with official devasthanam registration.
-          </p>
+          {isVerified ? (
+            <>
+              <div className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-bold text-[10px] uppercase border border-amber-300">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> SEVA VERIFIED ({normalizedStatus})
+              </div>
+              <h2 className="text-xl sm:text-2xl font-serif font-bold text-devotional-maroon dark:text-amber-400 mt-1">
+                May Sri Vasavi Kanyaka Parameswari bless you and your family.
+              </h2>
+              <p className="text-xs text-stone-600 dark:text-stone-300">
+                Your sacred Seva has been verified and recorded with official devasthanam registration.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold text-[10px] uppercase border border-stone-300 dark:border-stone-700">
+                PAYMENT PENDING VERIFICATION
+              </div>
+              <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 dark:text-stone-100 mt-1">
+                Receipt Not Issued Yet
+              </h2>
+              <p className="text-xs text-stone-600 dark:text-stone-400">
+                Receipts and Digital Seva Certificates are only generated after verified SUCCESS, PAID, or VERIFIED status in Supabase.
+              </p>
+            </>
+          )}
         </div>
 
         {/* Details Card */}
@@ -87,12 +108,14 @@ export default function VasaviDonationSuccessModal({
 
         {/* Action Triggers */}
         <div className="space-y-2 text-xs font-bold pt-1">
-          <button
-            onClick={() => setShowCertificate(true)}
-            className="w-full py-3 rounded-xl bg-devotional-maroon text-amber-300 hover:bg-devotional-maroon-dark transition-colors flex items-center justify-center gap-2 shadow-md border border-devotional-gold/40"
-          >
-            <Award className="w-4 h-4 text-amber-400" /> VIEW DIGITAL SEVA CERTIFICATE
-          </button>
+          {isVerified && (
+            <button
+              onClick={() => setShowCertificate(true)}
+              className="w-full py-3 rounded-xl bg-devotional-maroon text-amber-300 hover:bg-devotional-maroon-dark transition-colors flex items-center justify-center gap-2 shadow-md border border-devotional-gold/40"
+            >
+              <Award className="w-4 h-4 text-amber-400" /> VIEW DIGITAL SEVA CERTIFICATE
+            </button>
+          )}
 
           <div className="flex gap-2">
             <Link
@@ -113,7 +136,7 @@ export default function VasaviDonationSuccessModal({
       </div>
 
       {/* Digital Seva Certificate Modal */}
-      {showCertificate && (
+      {isVerified && showCertificate && (
         <VasaviSevaCertificateModal
           certificateData={{
             devoteeName: 'Radha Krishna',
