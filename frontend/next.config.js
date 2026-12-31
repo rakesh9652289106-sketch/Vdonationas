@@ -1,9 +1,9 @@
 /** @type {import('next').NextConfig} */
-const isProd = process.env.NODE_ENV === 'production';
+const isStaticExport = process.env.NODE_ENV === 'production' && !process.env.VERCEL;
 
 const nextConfig = {
   reactStrictMode: true,
-  ...(isProd ? { output: 'export' } : {}), // Static export for production / Capacitor APK
+  ...(isStaticExport ? { output: 'export' } : {}), // Static export only for Capacitor APK builds (not Vercel/dev)
   trailingSlash: true,     // Required for static export routing
   images: {
     unoptimized: true,     // Required for static export (no server-side image optimization)
