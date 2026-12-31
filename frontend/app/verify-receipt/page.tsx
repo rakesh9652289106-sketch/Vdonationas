@@ -103,13 +103,13 @@ export default function ReceiptVerificationPage() {
       // 3. Check MOCK_DONATIONS
       const mockMatch = MOCK_DONATIONS.find(
         (m) =>
-          m.receiptNumber?.toUpperCase() === upperClean ||
+          m.receiptNo?.toUpperCase() === upperClean ||
           m.id?.toUpperCase() === upperClean ||
           m.transactionId?.toUpperCase() === upperClean
       );
       if (mockMatch) {
         setVerificationResult({
-          receiptNo: mockMatch.receiptNumber || mockMatch.id,
+          receiptNo: mockMatch.receiptNo || mockMatch.id,
           donationId: mockMatch.id,
           templeName: mockMatch.templeName || 'Sri Vasavi Kanyaka Parameswari Matha, Penugonda',
           trustName: 'Sri Vasavi Kanyaka Parameswari Matha Devasthanam Trust',
@@ -121,7 +121,7 @@ export default function ReceiptVerificationPage() {
           paymentMethod: mockMatch.paymentMethod || 'UPI',
           transactionId: mockMatch.transactionId || `TXN-${clean}`,
           taxInfo: '80G Tax Exempted under Section 80G(5)(vi) of IT Act 1961',
-          verificationCode: mockMatch.receiptNumber?.replace(/[^A-Z0-9]/gi, '').slice(-8).toUpperCase() || 'VK89102X',
+          verificationCode: mockMatch.receiptNo?.replace(/[^A-Z0-9]/gi, '').slice(-8).toUpperCase() || 'VK89102X',
         });
         return;
       }
