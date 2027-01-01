@@ -49,7 +49,7 @@ export default function DevoteeLayout({ children }: { children: React.ReactNode 
     { name: t('sidebarDevoteeHome'), href: '/devotee/dashboard', icon: LayoutDashboard },
     { name: t('sidebarMyDonations'), href: '/devotee/donations', icon: Heart },
     { name: 'Devotee Rewards', href: '/devotee/rewards', icon: Sparkles },
-    ...(leaderboardVisible
+    ...(isMounted && leaderboardVisible
       ? [{ name: 'Leaderboard', href: '/devotee/leaderboard', icon: Trophy }]
       : []),
     { name: t('sidebarMyReceipts'), href: '/devotee/receipts', icon: FileText },

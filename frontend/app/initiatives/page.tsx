@@ -31,14 +31,10 @@ import {
 } from 'lucide-react';
 
 export default function InitiativesCatalogPage() {
-  const [initiatives, setInitiatives] = useState<Initiative[]>(() =>
-    getStoredInitiatives().filter(isInitiativeVisibleToUsers)
-  );
-  const [completedInitiatives, setCompletedInitiatives] = useState<Initiative[]>(() =>
-    getStoredInitiatives().filter((i) => i.status === 'COMPLETED')
-  );
+  const [initiatives, setInitiatives] = useState<Initiative[]>([]);
+  const [completedInitiatives, setCompletedInitiatives] = useState<Initiative[]>([]);
   const [viewMode, setViewMode] = useState<'ACTIVE' | 'COMPLETED'>('ACTIVE');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [urgentOnly, setUrgentOnly] = useState(false);

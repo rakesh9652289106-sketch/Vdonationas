@@ -190,8 +190,10 @@ function useSyncedFlag(
   setter: (visible: boolean) => void
 ) {
   const { user, activeRole } = useAuth();
-  const [isVisible, setIsVisibleState] = useState<boolean>(() => getter());
-  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(() => checkIsSuperAdmin(user, activeRole));
+  // Always start with SSR-safe defaults to prevent React #418 hydration mismatches,
+  // then sync immediately from localStorage & Supabase inside useEffect.
+  const [isVisible, setIsVisibleState] = useState<boolean>(true);
+  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(false);
 
   useEffect(() => {
     initRemoteFeatureFlagsSync();

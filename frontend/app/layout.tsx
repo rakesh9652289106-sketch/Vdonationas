@@ -174,6 +174,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <head>
+        <link rel="icon" href="/icons/png/gopuram.png" type="image/png" />
         <title>Sri Vasavi Kanyaka Parameswari Matha, Penugonda | Digital Seva Platform</title>
         <meta
           name="description"

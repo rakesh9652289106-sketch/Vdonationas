@@ -110,7 +110,7 @@ export default function DevoteeDashboardPage() {
           </div>
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-serif font-bold text-white flex flex-wrap items-center gap-x-2.5 gap-y-2 leading-tight">
             <span>Sri Vasavi Matha welcomes you 🙏</span>
-            {medalProgress.currentMedal && (
+            {!user?.isGuest && medalProgress.currentMedal && (
               <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 via-amber-200 to-amber-300 text-amber-950 font-sans font-bold text-[11px] sm:text-xs border border-amber-400/80 shadow-xs inline-flex items-center gap-1.5 max-w-full leading-none">
                 <span className="shrink-0">{medalProgress.currentMedal.badge}</span>
                 <span className="truncate">{medalProgress.currentMedal.name}</span>
