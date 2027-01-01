@@ -46,7 +46,40 @@ export default function InitiativeDetailPage() {
   const [initiative, setInitiative] = useState<Initiative | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'PROGRESS' | 'FUNDS' | 'UPDATES'>('OVERVIEW');
+  const [seenUpdateIds, setSeenUpdateIds] = useState<string[]>([]);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+
+  const seenStorageKey = initiative ? `vdonations_seen_updates_${initiative.code}` : '';
+
+  useEffect(() => {
+    if (!seenStorageKey || typeof window === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(seenStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setSeenUpdateIds(parsed);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [seenStorageKey]);
+
+  const markAllUpdatesSeen = () => {
+    if (!initiative || !seenStorageKey) return;
+    const allIds = Array.from(
+      new Set([...seenUpdateIds, ...(initiative.updates || []).map((u) => u.id)])
+    );
+    setSeenUpdateIds(allIds);
+    try {
+      localStorage.setItem(seenStorageKey, JSON.stringify(allIds));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const unseenUpdatesCount = (initiative?.updates || []).filter(
+    (u) => !seenUpdateIds.includes(u.id)
+  ).length;
   const [activeGalleryImg, setActiveGalleryImg] = useState<string | null>(null);
   const [reminderSet, setReminderSet] = useState(false);
   const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number; isPassed: boolean }>({
@@ -382,18 +415,21 @@ export default function InitiativeDetailPage() {
         {/* 4 Interactive Dedicated Tabs */}
         <div className="space-y-6">
           {/* Tab Navigation Pill Bar */}
-          <div className="flex items-center gap-2 bg-stone-200/80 dark:bg-stone-800/80 p-1.5 rounded-2xl overflow-x-auto no-scrollbar">
+          <div className="grid grid-cols-4 sm:flex items-center gap-1 sm:gap-2 bg-stone-200/80 dark:bg-stone-800/80 p-1 sm:p-1.5 rounded-2xl">
             {[
               { key: 'OVERVIEW', label: 'Overview' },
               { key: 'PROGRESS', label: 'Milestones' },
               { key: 'FUNDS', label: 'Financials' },
-              { key: 'UPDATES', label: `Updates (${initiative.updates?.length || 0})` },
+              { key: 'UPDATES', label: unseenUpdatesCount > 0 ? `Updates (${unseenUpdatesCount})` : 'Updates' },
             ].map((t) => (
               <button
                 type="button"
                 key={t.key}
-                onClick={() => setActiveTab(t.key as any)}
-                className={`flex-1 min-w-[100px] py-2.5 px-4 rounded-xl text-xs font-bold text-center whitespace-nowrap transition-all duration-200 ${activeTab === t.key
+                onClick={() => {
+                  setActiveTab(t.key as any);
+                  if (t.key === 'UPDATES') markAllUpdatesSeen();
+                }}
+                className={`sm:flex-1 py-2 px-1 sm:py-2.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-bold text-center whitespace-nowrap transition-all duration-200 ${activeTab === t.key
                   ? 'bg-devotional-maroon text-amber-200 shadow-md ring-1 ring-amber-400/40'
                   : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
                   }`}
@@ -554,18 +590,13 @@ export default function InitiativeDetailPage() {
                 initiative.updates.map((up) => (
                   <div
                     key={up.id}
-                    className="bg-white dark:bg-stone-900 rounded-3xl p-6 sm:p-8 border border-stone-200 dark:border-stone-800 shadow-xl space-y-4"
+                    className="bg-white dark:bg-stone-900 rounded-3xl p-5 sm:p-8 border border-stone-200 dark:border-stone-800 shadow-xl space-y-3 sm:space-y-4"
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-stone-100 dark:border-stone-800 pb-3">
-                      <div>
-                        <h4 className="text-lg font-serif font-bold text-devotional-maroon dark:text-amber-300">
-                          {up.title}
-                        </h4>
-                        <p className="text-xs text-stone-400">
-                          Posted by {up.posted_by_name || 'Temple Administrator'}
-                        </p>
-                      </div>
-                      <span className="text-xs font-mono text-stone-500">
+                    <div className="flex items-start justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-3">
+                      <h4 className="text-base sm:text-lg font-serif font-bold text-devotional-maroon dark:text-amber-300 min-w-0">
+                        {up.title}
+                      </h4>
+                      <span className="text-[11px] sm:text-xs font-mono text-stone-500 shrink-0 whitespace-nowrap pt-0.5">
                         {new Date(up.posted_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                       </span>
                     </div>
@@ -575,7 +606,7 @@ export default function InitiativeDetailPage() {
                     </p>
 
                     {up.images && up.images.length > 0 && (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
                         {up.images.map((img, i) => (
                           <div
                             key={i}
@@ -587,6 +618,10 @@ export default function InitiativeDetailPage() {
                         ))}
                       </div>
                     )}
+
+                    <p className="text-[11px] text-stone-400 pt-2 border-t border-stone-100 dark:border-stone-800/80 text-right">
+                      Posted by {up.posted_by_name || 'Temple Administrator'}
+                    </p>
                   </div>
                 ))
               )}
@@ -635,7 +670,7 @@ export default function InitiativeDetailPage() {
                 </button>
               ) : (
                 <Link
-                  href={`/donate?initiativeId=${encodeURIComponent(initiative.code)}&title=${encodeURIComponent(initiative.title)}`}
+                  href={`/initiatives/donate?initiativeId=${encodeURIComponent(initiative.code)}`}
                   className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-devotional-maroon via-red-800 to-devotional-maroon hover:brightness-110 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-950/35 active:scale-95 transition-all flex items-center gap-1.5 border border-amber-300/40"
                 >
                   <Heart className="w-4 h-4 fill-current text-amber-300" /> Donate

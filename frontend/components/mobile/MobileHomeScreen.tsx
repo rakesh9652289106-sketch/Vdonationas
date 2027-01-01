@@ -33,7 +33,7 @@ import {
   IconSevaSupport,
 } from '@/components/icons/DevotionalIcons';
 import { MOCK_USERS, MOCK_CAMPAIGNS, MOCK_DONATIONS } from '@/lib/mock-data';
-import { INITIAL_INITIATIVES, INITIATIVE_TYPE_LABELS } from '@/lib/initiatives-data';
+import { INITIAL_INITIATIVES, INITIATIVE_TYPE_LABELS, getInitiatives, Initiative } from '@/lib/initiatives-data';
 import { useLanguage } from '@/lib/language-context';
 import { useAuth } from '@/lib/auth-context';
 import { useDarshanPortalVisibility } from '@/lib/feature-flags';
@@ -42,6 +42,23 @@ export default function MobileHomeScreen() {
   const { t } = useLanguage();
   const { user } = useAuth();
   const { isVisible: darshanPortalVisible } = useDarshanPortalVisibility();
+  const [liveInitiatives, setLiveInitiatives] = useState<Initiative[]>(INITIAL_INITIATIVES);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    getInitiatives({ status: 'PUBLISHED' })
+      .then((items) => {
+        if (isMounted && items && items.length > 0) {
+          setLiveInitiatives(items);
+        }
+      })
+      .catch(() => {
+        // Keep fallback initiatives
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
   const devoteeFullName = user?.fullName || (typeof window !== 'undefined' ? localStorage.getItem('vdonations_devotee_name') || 'Devotee' : 'Devotee');
   const devoteeFirstName = devoteeFullName.split(' ')[0] || 'Devotee';
   const devoteeInitial = devoteeFullName.charAt(0) || '🪔';
@@ -438,8 +455,8 @@ export default function MobileHomeScreen() {
           </Link>
         </div>
 
-        <div className="flex gap-3 overflow-x-auto px-4 pb-2 scrollbar-none snap-x snap-mandatory overscroll-x-contain">
-          {INITIAL_INITIATIVES.slice(0, 4).map((ini) => {
+        <div className="flex gap-3 overflow-x-auto px-2 pb-2 scrollbar-none snap-x snap-mandatory overscroll-x-contain">
+          {liveInitiatives.slice(0, 4).map((ini) => {
             const pct = Math.min(Math.round((ini.current_raised / ini.target_amount) * 100), 100);
             const typeConf = INITIATIVE_TYPE_LABELS[ini.initiative_type] || INITIATIVE_TYPE_LABELS.OTHER;
 
@@ -508,7 +525,7 @@ export default function MobileHomeScreen() {
                       View
                     </Link>
                     <Link
-                      href={`/donate?initiativeId=${encodeURIComponent(ini.code)}&title=${encodeURIComponent(ini.title)}`}
+                      href={`/initiatives/donate?initiativeId=${encodeURIComponent(ini.code)}`}
                       className="py-1.5 rounded-xl bg-gradient-to-r from-devotional-maroon to-devotional-maroon-dark text-white font-bold text-[11px] text-center active-press shadow-xs"
                     >
                       Donate

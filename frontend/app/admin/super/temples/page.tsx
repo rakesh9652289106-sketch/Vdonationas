@@ -30,6 +30,7 @@ import { useRouter } from 'next/navigation';
 import { templeService, generateHighEntropyNumberPassword } from '@/lib/supabase-service';
 import { Temple, TempleManagementRequest } from '@/lib/types';
 import { useLanguage } from '@/lib/language-context';
+import { useConfirmAlert } from '@/lib/confirm-alert-context';
 import {
   ProfileChangeRequest,
   CategoryChangeRequest,
@@ -47,6 +48,7 @@ import {
 
 export default function SuperAdminTemplesPage() {
   const { t } = useLanguage();
+  const { confirmAction, showAlert } = useConfirmAlert();
   const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<'directory' | 'governance-approvals' | 'requests'>('directory');
@@ -97,7 +99,7 @@ export default function SuperAdminTemplesPage() {
       setLoading(true);
       loadGovernanceData();
       const [allTemples, allRequests] = await Promise.all([
-        templeService.getAllTemples(),
+        templeService.getAllTemples({ includeHidden: true }),
         templeService.fetchTempleManagementRequests(),
       ]);
       setTemples(allTemples);
@@ -451,16 +453,70 @@ export default function SuperAdminTemplesPage() {
                       </p>
                     </div>
 
-                    <button
-                      onClick={() => handleToggleVerification(temple)}
-                      className={`px-3 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1 shrink-0 transition-all ${
-                        temple.verificationStatus === 'VERIFIED'
-                          ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900'
-                          : 'bg-red-950 text-red-300 border-red-500/40 hover:bg-red-900'
-                      }`}
-                    >
-                      <ShieldCheck className="w-3 h-3" /> {temple.verificationStatus}
-                    </button>
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      <button
+                        onClick={() => handleToggleVerification(temple)}
+                        className={`px-3 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1 shrink-0 transition-all ${
+                          temple.verificationStatus === 'VERIFIED'
+                            ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900'
+                            : 'bg-red-950 text-red-300 border-red-500/40 hover:bg-red-900'
+                        }`}
+                      >
+                        <ShieldCheck className="w-3 h-3" /> {temple.verificationStatus}
+                      </button>
+
+                      {(temple.code || '').toUpperCase() === 'TPL-VASAVI-001' ? (
+                        <span
+                          className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-amber-950/60 text-amber-300 border-amber-500/40"
+                          title="Primary Matha shrine cannot be hidden"
+                        >
+                          🔒 Always Live
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const nextActive = temple.isActive === false;
+                            const ok = await confirmAction({
+                              title: nextActive ? 'Show Temple to Users?' : 'Hide Temple & Lock Portals?',
+                              message: nextActive
+                                ? `Re-enable "${temple.name}" (${temple.code}) for devotees and unlock its Temple Admin & Finance Admin portals?`
+                                : `Hide "${temple.name}" (${temple.code}) from all users? Its assigned Temple Admin and Finance Admin portals will be locked until you show it again.`,
+                              confirmText: nextActive ? 'Show Temple' : 'Hide Temple',
+                              variant: nextActive ? 'change' : 'warning',
+                            });
+                            if (!ok) return;
+
+                            const res = await templeService.setTempleVisibility(temple.id, temple.code, nextActive);
+                            if (!res.ok) {
+                              showAlert({
+                                type: 'warning',
+                                title: 'Action Blocked',
+                                message: res.error || 'Could not update temple visibility.',
+                              });
+                              return;
+                            }
+                            setTemples((prev) =>
+                              prev.map((t) => (t.id === temple.id ? { ...t, isActive: nextActive } : t))
+                            );
+                            showAlert({
+                              type: 'change',
+                              title: nextActive ? 'Temple Visible Again' : 'Temple Hidden & Locked',
+                              message: nextActive
+                                ? `${temple.name} is now live for users and its admin portals are unlocked.`
+                                : `${temple.name} is now hidden from users and its Temple/Finance Admin portals are locked.`,
+                            });
+                          }}
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition-all cursor-pointer ${
+                            temple.isActive === false
+                              ? 'bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-400'
+                              : 'bg-rose-950/80 hover:bg-rose-900 text-rose-300 border-rose-500/50'
+                          }`}
+                        >
+                          {temple.isActive === false ? 'Show Temple' : 'Hide Temple'}
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Dual Leadership Display */}

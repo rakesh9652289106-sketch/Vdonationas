@@ -820,14 +820,6 @@ export default function SacredDevoteeLoginPortal({
                   }}
                 />
 
-                {/* Floating Gold Sparkle Badges */}
-                <div className="absolute -top-2 -right-2 z-20 w-8 h-8 rounded-full bg-[#4a101b] border border-[#f5d77f] flex items-center justify-center text-sm shadow-gold animate-bounce">
-                  ✨
-                </div>
-                <div className="absolute top-1/2 -left-3 z-20 w-7 h-7 rounded-full bg-[#4a101b] border border-[#f5d77f] flex items-center justify-center text-xs shadow-gold animate-pulse">
-                  🪙
-                </div>
-
                 {/* Concentric Golden Rim */}
                 <div className="relative w-48 h-48 sm:w-56 sm:h-56 rounded-full p-2 bg-gradient-to-tr from-[#ffe494] via-[#d4af37] to-[#b37714] shadow-[0_0_80px_rgba(212,175,55,0.5),inset_0_0_30px_rgba(212,175,55,0.4)]">
                   <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-b from-[#2d0a10] to-[#120305] border-2 border-[#fff0ba] relative flex items-center justify-center">

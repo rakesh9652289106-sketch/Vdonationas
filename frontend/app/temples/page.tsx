@@ -30,7 +30,7 @@ function TempleDiscoveryContent() {
       .getAllTemples()
       .then((all) => {
         if (isMounted && all && all.length > 0) {
-          setTemples(all);
+          setTemples(all.filter((t) => t.isActive !== false || (t.code || '').toUpperCase() === 'TPL-VASAVI-001'));
         }
       })
       .catch((err) => {

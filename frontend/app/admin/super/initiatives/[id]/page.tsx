@@ -23,6 +23,7 @@ import {
   validateCountdownTiming,
 } from '@/lib/initiatives-data';
 import InitiativePhotoPicker from '@/components/initiatives/InitiativePhotoPicker';
+import InitiativeDonorsView from '@/components/initiatives/InitiativeDonorsView';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
 import {
   ArrowLeft,
@@ -56,7 +57,16 @@ export default function AdminInitiativeManagePage() {
 
   const [initiative, setInitiative] = useState<Initiative | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'EXPENSES' | 'UPDATES' | 'AUDIT'>('OVERVIEW');
+  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'DONORS' | 'EXPENSES' | 'UPDATES' | 'AUDIT'>('OVERVIEW');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab === 'DONORS') {
+        setActiveTab('DONORS');
+      }
+    }
+  }, []);
 
   // Edit initiative details & urgent modal state
   const [showEditModal, setShowEditModal] = useState(false);
@@ -480,13 +490,13 @@ export default function AdminInitiativeManagePage() {
                   👀 Countdown visible from: {new Date(initiative.teaser_start_at).toLocaleString('en-IN')}
                 </span>
               )}
-              {initiative.status === 'PAUSED' && initiative.scheduled_publish_at && (
-                <span className="text-[10px] text-amber-300 font-mono">
-                  {new Date(initiative.scheduled_publish_at).getTime() > Date.now()
-                    ? `⏸️ Paused (Scheduled for: ${new Date(initiative.scheduled_publish_at).toLocaleString('en-IN')})`
-                    : '⚠️ Scheduled launch time reached'}
-                </span>
-              )}
+              {initiative.status === 'PAUSED' &&
+                initiative.scheduled_publish_at &&
+                new Date(initiative.scheduled_publish_at).getTime() > Date.now() && (
+                  <span className="text-[10px] text-amber-300 font-mono">
+                    {`⏸️ Paused (Scheduled for: ${new Date(initiative.scheduled_publish_at).toLocaleString('en-IN')})`}
+                  </span>
+                )}
             </div>
             <h1 className="text-xl sm:text-2xl font-serif font-bold text-amber-200">
               {initiative.title}
@@ -658,13 +668,20 @@ export default function AdminInitiativeManagePage() {
         </div>
 
         {/* Tab Selector */}
-        <div className="flex items-center gap-2 border-b border-stone-800 pt-2 text-xs font-bold">
+        <div className="flex flex-wrap items-center gap-4 border-b border-stone-800 pt-2 text-xs font-bold">
           <button
             type="button"
             onClick={() => setActiveTab('OVERVIEW')}
             className={`pb-3 border-b-2 transition-colors ${activeTab === 'OVERVIEW' ? 'border-amber-400 text-amber-300' : 'border-transparent text-stone-400 hover:text-stone-200'}`}
           >
             Overview & Budget
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('DONORS')}
+            className={`pb-3 border-b-2 transition-colors ${activeTab === 'DONORS' ? 'border-amber-400 text-amber-300' : 'border-transparent text-stone-400 hover:text-stone-200'}`}
+          >
+            Donors &amp; Geography
           </button>
           <button
             type="button"
@@ -689,9 +706,62 @@ export default function AdminInitiativeManagePage() {
           </button>
         </div>
 
+        {/* TAB: DONORS & GEOGRAPHY */}
+        {activeTab === 'DONORS' && (
+          <InitiativeDonorsView
+            initiativeId={initiative.id}
+            initiativeCode={initiative.code}
+          />
+        )}
+
         {/* TAB: OVERVIEW */}
         {activeTab === 'OVERVIEW' && (
           <div className="space-y-6 pt-2">
+            {/* Donate Page Funding Summary Visibility Control */}
+            <div className="p-5 rounded-2xl border bg-stone-900/80 border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                    Donate Page Funding Summary
+                  </span>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                      initiative.show_donate_summary !== false
+                        ? 'bg-emerald-950 text-emerald-400 border-emerald-700'
+                        : 'bg-rose-950 text-rose-300 border-rose-700'
+                    }`}
+                  >
+                    {initiative.show_donate_summary !== false ? 'Visible on Donate' : 'Hidden on Donate'}
+                  </span>
+                </div>
+                <p className="text-xs text-stone-400 max-w-xl leading-relaxed">
+                  Show or hide the Raised So Far, Goal, progress bar, supporter count, description, and Stage/80G badges when devotees open the Donate page for this initiative.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const nextVal = initiative.show_donate_summary === false;
+                  await updateInitiative(initiative.code, { show_donate_summary: nextVal });
+                  setInitiative((prev) => (prev ? { ...prev, show_donate_summary: nextVal } : prev));
+                  showAlert({
+                    type: 'change',
+                    title: nextVal ? 'Donate Summary Shown' : 'Donate Summary Hidden',
+                    message: nextVal
+                      ? 'The funding progress summary is now visible on the Donate page for this initiative.'
+                      : 'The funding progress summary is now hidden when devotees open the Donate page for this initiative.',
+                  });
+                }}
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 ${
+                  initiative.show_donate_summary !== false
+                    ? 'bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-500'
+                    : 'bg-stone-800 hover:bg-stone-700 text-stone-200 border-stone-600'
+                }`}
+              >
+                {initiative.show_donate_summary !== false ? 'Hide on Donate' : 'Show on Donate'}
+              </button>
+            </div>
+
             {/* Urgent Appeal & Priority Governance Card */}
             <div className={`p-5 rounded-2xl border transition-all ${
               initiative.is_urgent

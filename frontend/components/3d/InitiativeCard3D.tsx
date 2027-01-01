@@ -130,8 +130,12 @@ export default function InitiativeCard3D({ initiative }: InitiativeCard3DProps) 
             <span>{initiative.custom_type || typeConfig.label}</span>
           </span>
 
-          {/* Urgent / Priority / Scheduled Chip */}
-          {initiative.status === 'SCHEDULED' ? (
+          {/* Urgent / Priority / Completed / Scheduled Chip */}
+          {initiative.status === 'COMPLETED' ? (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-emerald-600 text-white shadow-lg border border-emerald-300/60">
+              <CheckCircle2 className="w-3 h-3" /> Completed Initiative
+            </span>
+          ) : initiative.status === 'SCHEDULED' ? (
             isWithin24HoursOfRelease(initiative) ? (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-gradient-to-r from-amber-600 via-amber-500 to-red-600 text-white border border-amber-300 shadow-lg shadow-amber-950/40 animate-pulse">
                 <Flame className="w-3 h-3 text-amber-200 fill-current" /> ⚡ Final 24h Launch
@@ -277,7 +281,15 @@ export default function InitiativeCard3D({ initiative }: InitiativeCard3DProps) 
           >
             {initiative.status === 'SCHEDULED' ? 'Preview' : 'View'}
           </Link>
-          {initiative.status === 'SCHEDULED' ? (
+          {initiative.status === 'COMPLETED' ? (
+            <Link
+              href={`/initiatives/${initiative.code}`}
+              className="w-full py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs text-center transition-all duration-200 shadow-md flex items-center justify-center gap-1 border border-emerald-400/40"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Completed</span>
+            </Link>
+          ) : initiative.status === 'SCHEDULED' ? (
             <button
               type="button"
               onClick={handleRemindClick}
@@ -301,7 +313,7 @@ export default function InitiativeCard3D({ initiative }: InitiativeCard3DProps) 
             </button>
           ) : (
             <Link
-              href={`/donate?initiativeId=${encodeURIComponent(initiative.code)}&title=${encodeURIComponent(initiative.title)}`}
+              href={`/initiatives/donate?initiativeId=${encodeURIComponent(initiative.code)}`}
               className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-devotional-maroon via-red-800 to-devotional-maroon hover:brightness-110 text-white font-bold text-xs text-center transition-all duration-200 shadow-md shadow-red-950/30 active:scale-95 flex items-center justify-center gap-1 border border-amber-300/30"
             >
               Donate

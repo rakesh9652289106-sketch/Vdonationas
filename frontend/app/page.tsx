@@ -25,7 +25,7 @@ import { MOCK_DONATIONS } from '@/lib/mock-data';
 import { useLanguage } from '@/lib/language-context';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
 import { useAuth } from '@/lib/auth-context';
-import { useDarshanPortalVisibility } from '@/lib/feature-flags';
+import { useDarshanPortalVisibility, useDevaAIVisibility } from '@/lib/feature-flags';
 import { getInitiatives } from '@/lib/initiatives-data';
 import { adminService } from '@/lib/supabase-service';
 import {
@@ -41,6 +41,7 @@ export default function HomePage() {
   const router = useRouter();
   const { isAuthenticated, isHydrated, login, exploreAsGuest } = useAuth();
   const { isVisible: darshanPortalVisible } = useDarshanPortalVisibility();
+  const { isVisible: devaAIVisible } = useDevaAIVisibility();
   const { t } = useLanguage();
   const { showAlert } = useConfirmAlert();
 
@@ -482,7 +483,7 @@ export default function HomePage() {
         <VasaviVirtualDarshanModal onClose={() => setShowVirtualDarshan(false)} />
       )}
 
-      {showDevaAI && (
+      {devaAIVisible && showDevaAI && (
         <DevaAIAssistantModal isOpen={showDevaAI} onClose={() => setShowDevaAI(false)} />
       )}
     </>

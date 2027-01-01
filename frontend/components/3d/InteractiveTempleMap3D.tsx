@@ -135,8 +135,13 @@ export default function InteractiveTempleMap3D() {
       .getAllTemples()
       .then((all) => {
         if (isMounted && all && all.length > 0) {
-          setTemples(all);
-          setSelectedTemple((prev) => all.find((t) => t.id === prev.id) || all[0]);
+          const visible = all.filter(
+            (t) => t.isActive !== false || (t.code || '').toUpperCase() === 'TPL-VASAVI-001'
+          );
+          if (visible.length > 0) {
+            setTemples(visible);
+            setSelectedTemple((prev) => visible.find((t) => t.id === prev.id) || visible[0]);
+          }
         }
       })
       .catch((err) => {

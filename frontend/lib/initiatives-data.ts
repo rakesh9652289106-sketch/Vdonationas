@@ -129,6 +129,7 @@ export interface Initiative {
   teaser_start_at?: string; // Optional: time from which devotees can see the countdown in portal
   muhurtham_name?: string;
   broadcast_on_publish?: boolean;
+  show_donate_summary?: boolean;
   excess_funds_policy: string;
 
   // Completion
@@ -852,6 +853,7 @@ export function normalizeInitiative(raw: any): Initiative {
     teaser_start_at: raw.teaser_start_at || undefined,
     muhurtham_name: raw.muhurtham_name || (computedStatus === 'SCHEDULED' ? 'Brahma Muhurtham Sacred Launch' : undefined),
     broadcast_on_publish: raw.broadcast_on_publish !== false,
+    show_donate_summary: raw.show_donate_summary !== false,
     excess_funds_policy: raw.excess_funds_policy || 'Excess funds will be directed to temple Annadanam and devotee welfare.',
     breakdown_items,
     updates,
@@ -941,6 +943,128 @@ export function isWithin24HoursOfRelease(initiative: Initiative): boolean {
   return diff > 0 && diff <= 24 * 60 * 60 * 1000;
 }
 
+export interface SurplusAllocationStep {
+  targetType: 'INITIATIVE' | 'MAIN_TEMPLE_SEVA';
+  initiativeId?: string;
+  initiativeCode?: string;
+  initiativeTitle: string;
+  amount: number;
+  isUrgent?: boolean;
+  isPrimary?: boolean;
+  completesGoal?: boolean;
+  reason: string;
+}
+
+/**
+ * Waterfall surplus allocation planner:
+ * 1. Primary selected initiative (up to its remaining target)
+ * 2. Next active URGENT initiative(s) (earliest launched first)
+ * 3. Next active earliest-launched initiative(s)
+ * 4. Main temple Matha (Nitya Annadanam Seva) for any final leftover amount
+ */
+export function calculateSurplusAllocation(
+  primary: Initiative,
+  donationAmount: number,
+  allInitiatives: Initiative[]
+): SurplusAllocationStep[] {
+  const steps: SurplusAllocationStep[] = [];
+  let remainingToAllocate = Math.max(Number(donationAmount) || 0, 0);
+  if (remainingToAllocate <= 0) return steps;
+
+  const getRemaining = (ini: Initiative) =>
+    Math.max(Number(ini.target_amount || 0) - Number(ini.current_raised || 0), 0);
+
+  // 1. Allocate to primary initiative first
+  const primaryNeeded = getRemaining(primary);
+  const toPrimary = Math.min(remainingToAllocate, primaryNeeded);
+  if (toPrimary > 0) {
+    steps.push({
+      targetType: 'INITIATIVE',
+      initiativeId: primary.id,
+      initiativeCode: primary.code,
+      initiativeTitle: primary.title,
+      amount: toPrimary,
+      isUrgent: primary.is_urgent,
+      isPrimary: true,
+      completesGoal: toPrimary >= primaryNeeded && primaryNeeded > 0,
+      reason: toPrimary >= primaryNeeded ? 'Completes this initiative goal' : 'Direct contribution',
+    });
+    remainingToAllocate -= toPrimary;
+  }
+
+  if (remainingToAllocate <= 0) return steps;
+
+  // Build ordered fallback pool of other active PUBLISHED incomplete initiatives
+  const otherIncomplete = allInitiatives.filter(
+    (ini) =>
+      ini.code !== primary.code &&
+      ini.id !== primary.id &&
+      ini.status === 'PUBLISHED' &&
+      getRemaining(ini) > 0
+  );
+
+  const sortByEarliest = (a: Initiative, b: Initiative) => {
+    const tA = new Date(a.start_date || a.created_at || 0).getTime();
+    const tB = new Date(b.start_date || b.created_at || 0).getTime();
+    return tA - tB;
+  };
+
+  const urgentQueue = otherIncomplete.filter((i) => i.is_urgent).sort(sortByEarliest);
+  const regularQueue = otherIncomplete.filter((i) => !i.is_urgent).sort(sortByEarliest);
+
+  // 2. Cascade to URGENT initiatives first
+  for (const ini of urgentQueue) {
+    if (remainingToAllocate <= 0) break;
+    const needed = getRemaining(ini);
+    const allocated = Math.min(remainingToAllocate, needed);
+    if (allocated > 0) {
+      steps.push({
+        targetType: 'INITIATIVE',
+        initiativeId: ini.id,
+        initiativeCode: ini.code,
+        initiativeTitle: ini.title,
+        amount: allocated,
+        isUrgent: true,
+        completesGoal: allocated >= needed,
+        reason: allocated >= needed ? 'Surplus → Next urgent initiative (completes goal)' : 'Surplus → Next urgent initiative',
+      });
+      remainingToAllocate -= allocated;
+    }
+  }
+
+  // 3. Cascade to earliest-launched active initiatives
+  for (const ini of regularQueue) {
+    if (remainingToAllocate <= 0) break;
+    const needed = getRemaining(ini);
+    const allocated = Math.min(remainingToAllocate, needed);
+    if (allocated > 0) {
+      steps.push({
+        targetType: 'INITIATIVE',
+        initiativeId: ini.id,
+        initiativeCode: ini.code,
+        initiativeTitle: ini.title,
+        amount: allocated,
+        isUrgent: false,
+        completesGoal: allocated >= needed,
+        reason: allocated >= needed ? 'Surplus → Earliest active initiative (completes goal)' : 'Surplus → Earliest active initiative',
+      });
+      remainingToAllocate -= allocated;
+    }
+  }
+
+  // 4. Final leftover → Main Temple Matha Nitya Annadanam Seva
+  if (remainingToAllocate > 0) {
+    steps.push({
+      targetType: 'MAIN_TEMPLE_SEVA',
+      initiativeTitle: 'Sri Vasavi Matha, Penugonda — Nitya Annadanam Seva',
+      amount: remainingToAllocate,
+      reason: 'No pending initiatives remaining → Routed to main temple Seva',
+    });
+  }
+
+  return steps;
+}
+
 // Returns true once a scheduled initiative's launch timestamp has been reached/passed
 export function isScheduledLaunchReached(initiative: Initiative): boolean {
   if (initiative.status !== 'SCHEDULED' || !initiative.scheduled_publish_at) {
@@ -1002,6 +1126,7 @@ export function mapSupabaseToInitiative(row: any): Initiative {
     ...row,
     scheduled_publish_at: row.scheduled_publish_at || undefined,
     is_teaser_enabled: row.is_teaser_enabled !== false,
+    show_donate_summary: row.show_donate_summary !== false,
     muhurtham_name: row.muhurtham_name || undefined,
     target_amount: Number(row.target_amount || 0),
     current_raised: Number(row.current_raised || 0),
@@ -1051,7 +1176,12 @@ export async function getInitiatives(filters?: { status?: string; type?: string;
       if (overdueIds.length > 0) {
         void supabase
           .from('initiatives')
-          .update({ status: 'PUBLISHED', updated_at: new Date().toISOString() })
+          .update({
+            status: 'PUBLISHED',
+            scheduled_publish_at: null,
+            teaser_start_at: null,
+            updated_at: new Date().toISOString(),
+          })
           .in('id', overdueIds);
       }
 
@@ -1105,19 +1235,32 @@ export async function getInitiatives(filters?: { status?: string; type?: string;
 }
 
 export async function getInitiativeByCode(codeOrId: string): Promise<Initiative | null> {
+  const raw = decodeURIComponent(codeOrId || '').trim();
+  // Support both 4-digit legacy codes (VD-INI-2026-0001) and 3-digit live DB codes (VD-INI-2026-001)
+  const codeCandidates = new Set<string>([raw]);
+  const fourDigitMatch = raw.match(/^(VD-INI-\d{4}-)0(\d{3})$/i);
+  if (fourDigitMatch) {
+    codeCandidates.add(`${fourDigitMatch[1]}${fourDigitMatch[2]}`.toUpperCase());
+  }
+  const threeDigitMatch = raw.match(/^(VD-INI-\d{4}-)(\d{3})$/i);
+  if (threeDigitMatch) {
+    codeCandidates.add(`${threeDigitMatch[1]}0${threeDigitMatch[2]}`.toUpperCase());
+  }
+  const candidates = Array.from(codeCandidates);
+
   try {
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(codeOrId);
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw);
     let query = supabase
       .from('initiatives')
       .select('*, initiative_breakdowns(*), initiative_updates(*), initiative_expenses(*)');
 
     if (isUuid) {
-      query = query.eq('id', codeOrId);
+      query = query.eq('id', raw);
     } else {
-      query = query.eq('code', codeOrId);
+      query = query.in('code', candidates);
     }
 
-    const { data, error } = await query.single();
+    const { data, error } = await query.maybeSingle();
     if (!error && data) {
       const normalized = mapSupabaseToInitiative(data);
       const list = getStoredInitiatives();
@@ -1135,7 +1278,7 @@ export async function getInitiativeByCode(codeOrId: string): Promise<Initiative 
   }
 
   const list = getStoredInitiatives();
-  return list.find((i) => i.code === codeOrId || i.id === codeOrId) || null;
+  return list.find((i) => candidates.includes(i.code) || i.id === raw) || null;
 }
 
 export async function createInitiative(payload: Partial<Initiative>): Promise<Initiative> {
@@ -1290,7 +1433,16 @@ export async function updateInitiativeStatus(code: string, newStatus: Initiative
 
   try {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(code);
-    let q = supabase.from('initiatives').update({ status: newStatus, updated_at: new Date().toISOString() });
+    const updatePayload: Record<string, any> = {
+      status: newStatus,
+      updated_at: new Date().toISOString(),
+    };
+    // Once published, clear schedule fields so scheduling is strictly one-time only
+    if (newStatus === 'PUBLISHED') {
+      updatePayload.scheduled_publish_at = null;
+      updatePayload.teaser_start_at = null;
+    }
+    let q = supabase.from('initiatives').update(updatePayload);
     if (isUuid) q = q.eq('id', code);
     else q = q.eq('code', code);
     await q;
@@ -1311,6 +1463,10 @@ export async function updateInitiativeStatus(code: string, newStatus: Initiative
   if (item) {
     const prev = item.status;
     item.status = newStatus;
+    if (newStatus === 'PUBLISHED') {
+      item.scheduled_publish_at = undefined;
+      item.teaser_start_at = undefined;
+    }
     item.audit_logs.unshift({
       id: `aud-${Date.now()}`,
       action: 'STATUS_CHANGED',
@@ -1369,6 +1525,7 @@ export async function updateInitiative(
     if (cleanUpdates.is_teaser_enabled !== undefined) dbPayload.is_teaser_enabled = cleanUpdates.is_teaser_enabled;
     if (cleanUpdates.teaser_start_at !== undefined) dbPayload.teaser_start_at = cleanUpdates.teaser_start_at;
     if (cleanUpdates.broadcast_on_publish !== undefined) dbPayload.broadcast_on_publish = cleanUpdates.broadcast_on_publish;
+    if (cleanUpdates.show_donate_summary !== undefined) dbPayload.show_donate_summary = cleanUpdates.show_donate_summary;
     if (cleanUpdates.target_amount !== undefined) dbPayload.target_amount = cleanUpdates.target_amount;
     if (cleanUpdates.min_donation !== undefined) dbPayload.min_donation = cleanUpdates.min_donation;
     if (cleanUpdates.city !== undefined) dbPayload.city = cleanUpdates.city;

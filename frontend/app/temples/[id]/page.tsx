@@ -81,7 +81,7 @@ export default function TempleDetailPage() {
     );
   }
 
-  if (!temple) {
+  if (!temple || (temple.isActive === false && (temple.code || '').toUpperCase() !== 'TPL-VASAVI-001')) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16 text-center space-y-5">
         <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center">
@@ -89,14 +89,12 @@ export default function TempleDetailPage() {
         </div>
         <div className="space-y-2">
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-devotional-maroon dark:text-amber-400">
-            Temple Shrine Not Found
+            {temple ? 'Temple Currently Unavailable' : 'Temple Shrine Not Found'}
           </h1>
           <p className="text-sm text-stone-600 dark:text-stone-400 max-w-md mx-auto">
-            We couldn&apos;t locate a verified shrine matching{' '}
-            <span className="font-mono font-semibold text-stone-800 dark:text-stone-200">
-              {rawId || 'this ID'}
-            </span>
-            . It may have been moved or updated.
+            {temple
+              ? 'This temple shrine is currently hidden by the administrator. Please check back later.'
+              : `We couldn't locate a verified shrine matching ${rawId || 'this ID'}. It may have been moved or updated.`}
           </p>
         </div>
         <Link

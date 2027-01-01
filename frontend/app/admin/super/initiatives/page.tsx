@@ -552,13 +552,13 @@ export default function SuperAdminInitiativesDashboard() {
                             👀 Countdown from: {new Date(item.teaser_start_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} {new Date(item.teaser_start_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                           </p>
                         )}
-                        {item.status === 'PAUSED' && item.scheduled_publish_at && (
-                          <p className="text-[9px] text-amber-300 font-mono mt-1">
-                            {new Date(item.scheduled_publish_at).getTime() > Date.now()
-                              ? `⏸️ Paused (Scheduled: ${new Date(item.scheduled_publish_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} ${new Date(item.scheduled_publish_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })})`
-                              : '⚠️ Scheduled time reached'}
-                          </p>
-                        )}
+                        {item.status === 'PAUSED' &&
+                          item.scheduled_publish_at &&
+                          new Date(item.scheduled_publish_at).getTime() > Date.now() && (
+                            <p className="text-[9px] text-amber-300 font-mono mt-1">
+                              {`⏸️ Paused (Scheduled: ${new Date(item.scheduled_publish_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} ${new Date(item.scheduled_publish_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })})`}
+                            </p>
+                          )}
                       </td>
 
                       {/* Actions */}
@@ -569,6 +569,13 @@ export default function SuperAdminInitiativesDashboard() {
                         >
                           Manage
                         </Link>
+                        <Link
+                          href={`/admin/super/initiatives/${item.code}?tab=DONORS`}
+                          className="inline-block px-3 py-1.5 rounded-xl bg-amber-950/70 hover:bg-amber-900/80 text-amber-300 border border-amber-500/40 font-bold text-[11px] transition-all"
+                          title="View donors, cities, states & countries"
+                        >
+                          View
+                        </Link>
 
                         {(() => {
                           const isScheduledInFuture = Boolean(
@@ -578,7 +585,7 @@ export default function SuperAdminInitiativesDashboard() {
                           if (item.status === 'PAUSED') {
                             return (
                               <>
-                                {item.scheduled_publish_at && (
+                                {isScheduledInFuture && (
                                   <button
                                     type="button"
                                     disabled={isProcessing}

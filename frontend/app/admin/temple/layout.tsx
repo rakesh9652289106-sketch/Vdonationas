@@ -39,6 +39,7 @@ export default function TempleAdminLayout({ children }: { children: React.ReactN
     city: 'Penugonda',
   });
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [isTempleLocked, setIsTempleLocked] = useState(false);
 
   const checkUnread = () => {
     const notifs = getTempleAdminNotifications();
@@ -106,6 +107,14 @@ export default function TempleAdminLayout({ children }: { children: React.ReactN
               city: `${temple.city}, ${temple.state}`,
               managerName: temple.managerName || storedManagerName || undefined,
             });
+            if (
+              temple.isActive === false &&
+              (temple.code || '').toUpperCase() !== 'TPL-VASAVI-001'
+            ) {
+              setIsTempleLocked(true);
+            } else {
+              setIsTempleLocked(false);
+            }
           }
         });
       }
@@ -126,6 +135,38 @@ export default function TempleAdminLayout({ children }: { children: React.ReactN
     { name: t('sidebarPrivateDonorCRM'), href: '/admin/temple/donors', icon: Users },
     { name: t('sidebarDonationsAudit'), href: '/admin/temple/donations', icon: FileText },
   ];
+
+  if (isTempleLocked && !isSuperAdmin) {
+    return (
+      <div className="min-h-screen bg-stone-950 text-stone-100 flex items-center justify-center p-6 font-sans">
+        <div className="max-w-md w-full bg-stone-900 border border-rose-500/40 rounded-3xl p-8 text-center space-y-4 shadow-2xl">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-950 border border-rose-500/40 flex items-center justify-center text-rose-300 text-2xl">
+            🔒
+          </div>
+          <h1 className="text-xl font-serif font-bold text-amber-300">
+            Temple Admin Portal Locked
+          </h1>
+          <p className="text-xs text-stone-300 leading-relaxed">
+            <strong>{templeInfo.name}</strong> ({templeInfo.code}) is currently hidden by the Super Admin. Access to its Temple Admin portal is temporarily locked until the shrine is made visible again.
+          </p>
+          <div className="pt-2 flex gap-2 justify-center">
+            <Link
+              href="/devotee/dashboard"
+              className="px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold"
+            >
+              Go Home
+            </Link>
+            <Link
+              href="/login"
+              className="px-4 py-2.5 rounded-xl bg-devotional-maroon text-amber-200 text-xs font-bold"
+            >
+              Switch Account
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-devotional-cream dark:bg-stone-900 flex flex-col md:flex-row font-sans">

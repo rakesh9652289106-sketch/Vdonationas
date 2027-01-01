@@ -717,7 +717,8 @@ export const templeService = {
     return data || [];
   },
 
-  async getAllTemples(): Promise<Temple[]> {
+  async getAllTemples(options?: { includeHidden?: boolean }): Promise<Temple[]> {
+    const includeHidden = options?.includeHidden === true;
     const { data, error } = await supabase
       .from('temples')
       .select('*')
@@ -728,7 +729,7 @@ export const templeService = {
       return [];
     }
 
-    return (data || []).map((t: any) => ({
+    const mapped = (data || []).map((t: any) => ({
       id: t.id,
       code: t.code,
       name: t.name,
@@ -759,6 +760,27 @@ export const templeService = {
       financeAdminName: t.finance_admin_name,
       financeAdminPhone: t.finance_admin_phone,
     }));
+
+    if (includeHidden) return mapped;
+    return mapped.filter(
+      (t) => t.isActive !== false || (t.code || '').toUpperCase() === 'TPL-VASAVI-001'
+    );
+  },
+
+  async setTempleVisibility(id: string, code: string, isActive: boolean): Promise<{ ok: boolean; error?: string }> {
+    const normalizedCode = (code || '').trim().toUpperCase();
+    if (!isActive && normalizedCode === 'TPL-VASAVI-001') {
+      return { ok: false, error: 'TPL-VASAVI-001 is the primary Matha shrine and cannot be hidden.' };
+    }
+    const { error } = await supabase
+      .from('temples')
+      .update({ is_active: isActive, updated_at: new Date().toISOString() })
+      .eq('id', id);
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
   },
 
   async getTempleById(id: string): Promise<Temple | null> {
