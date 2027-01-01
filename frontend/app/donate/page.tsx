@@ -775,7 +775,7 @@ function DonationFormContent() {
 
             {!gatewayEnabled && (
               <div className="rounded-2xl border border-amber-400/60 bg-amber-50/90 dark:bg-amber-950/40 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-                <strong>Online payment gateway is currently disabled</strong> while account activation is in progress. No payment will be charged and receipts/certificates are issued strictly after verified <span className="font-mono font-bold">SUCCESS</span> / <span className="font-mono font-bold">PAID</span> / <span className="font-mono font-bold">VERIFIED</span> status.
+                <strong>Online offerings are launching soon.</strong> No online payment will be charged through the app right now. Devotees may currently offer sevas directly at the temple Devasthanam.
               </div>
             )}
 
@@ -793,7 +793,7 @@ function DonationFormContent() {
                 onClick={handleConfirmPayment}
                 className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-devotional-saffron to-amber-600 text-white font-bold text-sm hover:brightness-110 active-press transition-all shadow-gold disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                {isProcessing ? 'Processing...' : gatewayEnabled ? 'Pay' : 'Payments Paused'}
+                {isProcessing ? 'Processing...' : gatewayEnabled ? 'Pay' : 'Online Offerings Coming Soon'}
               </button>
             </div>
           </div>

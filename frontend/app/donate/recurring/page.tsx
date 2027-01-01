@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Sparkles, Heart, Repeat, ShieldCheck, CheckCircle2, Calendar, ArrowRight, Coins } from 'lucide-react';
+import { Sparkles, Heart, Repeat, ShieldCheck, CheckCircle2, Calendar, ArrowRight, Coins, Clock, MapPin } from 'lucide-react';
 import { MOCK_TEMPLES } from '@/lib/mock-data';
 import { useLanguage } from '@/lib/language-context';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
-import { autopayService } from '@/lib/supabase-service';
+import { autopayService, paymentGatewayService } from '@/lib/supabase-service';
 import { useAuth } from '@/lib/auth-context';
 
 export default function RecurringSevaPage() {
@@ -18,6 +18,22 @@ export default function RecurringSevaPage() {
   const [interval, setInterval] = useState<'MONTHLY' | 'QUARTERLY' | 'YEARLY'>('MONTHLY');
   const [category, setCategory] = useState('Nitya Annadanam Seva');
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [gatewayEnabled, setGatewayEnabled] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    paymentGatewayService
+      .isEnabled()
+      .then((enabled) => {
+        if (mounted) setGatewayEnabled(enabled);
+      })
+      .catch(() => {
+        if (mounted) setGatewayEnabled(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const autopayPresets = [102, 516, 1116, 2116, 5116, 10116];
 
@@ -42,6 +58,15 @@ export default function RecurringSevaPage() {
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!gatewayEnabled) {
+      showAlert({
+        type: 'info',
+        title: 'Online AutoPay Launching Soon',
+        message:
+          'Online recurring offerings are currently unavailable while payment gateway activation is pending. You can explore temples, initiatives, and announcements in the meantime.',
+      });
+      return;
+    }
     if (selectedPlan <= 0 || isNaN(selectedPlan)) {
       showAlert({
         type: 'warning',
@@ -186,13 +211,49 @@ export default function RecurringSevaPage() {
             />
           </div>
 
+          {!gatewayEnabled && (
+            <div className="rounded-2xl border border-amber-400/60 bg-amber-50/90 dark:bg-amber-950/40 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
+              <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-1.5">
+                <p className="font-bold">Online Recurring Seva (AutoPay) Is Launching Soon</p>
+                <p className="leading-relaxed">
+                  Online payment processing is currently disabled, so no mandate will be created or charged. Offerings can currently be made directly at the temple Devasthanam.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Link
+                    href="/temples"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-devotional-maroon text-amber-100 font-bold text-[11px] hover:brightness-110 transition-all"
+                  >
+                    <MapPin className="w-3 h-3" /> Explore Temples
+                  </Link>
+                  <Link
+                    href="/initiatives"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-amber-400/70 text-amber-900 dark:text-amber-200 font-bold text-[11px] hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-all"
+                  >
+                    View Initiatives
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+
           <button
             type="submit"
-            className="w-full py-4 rounded-2xl bg-gradient-to-r from-devotional-maroon via-devotional-saffron to-amber-600 text-white font-serif font-bold text-base shadow-xl hover:shadow-2xl hover:brightness-110 active-press transition-all flex items-center justify-center gap-2 border border-devotional-gold/60"
+            disabled={!gatewayEnabled}
+            className="w-full py-4 rounded-2xl bg-gradient-to-r from-devotional-maroon via-devotional-saffron to-amber-600 text-white font-serif font-bold text-base shadow-xl hover:shadow-2xl hover:brightness-110 active-press transition-all flex items-center justify-center gap-2 border border-devotional-gold/60 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <Heart className="w-5 h-5 fill-current text-amber-300" />
-            <span>Activate</span>
-            <span className="font-mono text-sm font-sans">₹{selectedPlan.toLocaleString('en-IN')}/{interval === 'YEARLY' ? 'yr' : interval === 'QUARTERLY' ? 'qtr' : 'mo'}</span>
+            {gatewayEnabled ? (
+              <>
+                <Heart className="w-5 h-5 fill-current text-amber-300" />
+                <span>Activate</span>
+                <span className="font-mono text-sm font-sans">₹{selectedPlan.toLocaleString('en-IN')}/{interval === 'YEARLY' ? 'yr' : interval === 'QUARTERLY' ? 'qtr' : 'mo'}</span>
+              </>
+            ) : (
+              <>
+                <Clock className="w-5 h-5 text-amber-200" />
+                <span>Online AutoPay Coming Soon</span>
+              </>
+            )}
           </button>
         </form>
       )}

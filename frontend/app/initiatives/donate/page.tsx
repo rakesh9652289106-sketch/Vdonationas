@@ -875,10 +875,7 @@ function InitiativeDonateContent() {
               <div className="rounded-2xl border border-amber-400/60 bg-amber-50/90 dark:bg-amber-950/40 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
                 <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Online payment gateway is currently disabled</strong> while account activation is in progress. Receipts and certificates are issued strictly after verified{' '}
-                  <span className="font-mono font-bold">SUCCESS</span> /{' '}
-                  <span className="font-mono font-bold">PAID</span> /{' '}
-                  <span className="font-mono font-bold">VERIFIED</span> status.
+                  <strong>Online contributions are launching soon.</strong> No payment will be charged through the app right now. You can browse active &amp; completed initiatives or offer directly at the temple Devasthanam.
                 </span>
               </div>
             )}
@@ -893,10 +890,11 @@ function InitiativeDonateContent() {
               </button>
               <button
                 type="submit"
-                className={`flex-1 py-3.5 rounded-2xl text-white font-serif font-bold text-sm sm:text-base shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                disabled={!gatewayEnabled}
+                className={`flex-1 py-3.5 rounded-2xl text-white font-serif font-bold text-sm sm:text-base shadow-xl transition-all flex items-center justify-center gap-2 ${
                   gatewayEnabled
-                    ? 'bg-gradient-to-r from-devotional-maroon via-devotional-saffron to-amber-600 hover:brightness-110 active:scale-[0.99]'
-                    : 'bg-stone-600 dark:bg-stone-700 hover:bg-stone-700'
+                    ? 'bg-gradient-to-r from-devotional-maroon via-devotional-saffron to-amber-600 hover:brightness-110 active:scale-[0.99] cursor-pointer'
+                    : 'bg-stone-600 dark:bg-stone-700 opacity-70 cursor-not-allowed'
                 }`}
               >
                 {gatewayEnabled ? (
@@ -907,7 +905,7 @@ function InitiativeDonateContent() {
                 ) : (
                   <>
                     <Clock className="w-4 h-4 text-amber-300" />
-                    <span>Payments Paused (₹{amount.toLocaleString('en-IN')})</span>
+                    <span>Online Contributions Coming Soon</span>
                   </>
                 )}
               </button>
