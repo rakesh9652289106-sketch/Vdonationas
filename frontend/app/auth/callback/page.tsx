@@ -121,7 +121,7 @@ export default function AuthCallbackPage() {
         const devoteeEmail = user.email || profile?.email || '';
         const rawDevoteeMobile = profile?.mobile || user.user_metadata?.mobile || '';
         const rawRole = (profile?.role || '').toUpperCase();
-        const isSuper = isSuperAdminUser(rawDevoteeMobile, devoteeEmail) || rawRole === 'SUPER_ADMIN';
+        const isSuper = isSuperAdminUser(rawDevoteeMobile, devoteeEmail);
         const devoteeMobile = rawDevoteeMobile || (isSuper ? '+919652289106' : '');
         const effectiveRole = isSuper ? 'SUPER_ADMIN' : getEffectiveUserRole(rawRole, devoteeMobile, devoteeEmail);
         const isSuperAdmin = isSuper;
