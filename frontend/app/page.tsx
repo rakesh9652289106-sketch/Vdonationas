@@ -286,7 +286,7 @@ export default function HomePage() {
                 <div>
                   <span className="text-2xl sm:text-3xl font-bold font-serif text-[#f5d77f] block">100%</span>
                   <span className="text-[10px] text-stone-400 uppercase tracking-wider font-semibold">
-                    100% VERIFIED TRUST
+                    VERIFIED TRUST
                   </span>
                 </div>
                 <div>

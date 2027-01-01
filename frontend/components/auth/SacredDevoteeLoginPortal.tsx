@@ -772,11 +772,11 @@ export default function SacredDevoteeLoginPortal({
 
       {/* Ambient Top & Bottom Volumetric Halos */}
       <div 
-        className="fixed top-0 left-1/2 -translate-x-1/2 w-[900px] h-[380px] rounded-full bg-gradient-to-b from-[#e5a93b]/25 via-[#996515]/10 to-transparent blur-3xl pointer-events-none" 
+        className="fixed top-0 left-1/2 -translate-x-1/2 w-[900px] h-[380px] rounded-full bg-gradient-to-b from-[#e5a93b]/20 via-[#996515]/10 to-transparent blur-2xl sm:blur-3xl pointer-events-none" 
         aria-hidden="true" 
       />
       <div 
-        className="fixed bottom-0 right-1/4 w-[500px] h-[300px] rounded-full bg-[#b82e42]/15 blur-3xl pointer-events-none" 
+        className="fixed bottom-0 right-1/4 w-[500px] h-[300px] rounded-full bg-[#b82e42]/15 hidden sm:block blur-3xl pointer-events-none" 
         aria-hidden="true" 
       />
 
@@ -811,22 +811,26 @@ export default function SacredDevoteeLoginPortal({
             <div className="flex justify-center lg:justify-start py-2">
               <div className="relative group">
                 
-                {/* Rotating Sunburst Halo */}
+                {/* Soft Sunburst Halo (static on mobile for smooth FPS, slow spin on desktop) */}
                 <div 
-                  className="absolute -inset-4 rounded-full opacity-60 group-hover:opacity-90 transition-opacity duration-700 pointer-events-none animate-[spin_40s_linear_infinite]"
+                  className="absolute -inset-3 rounded-full opacity-55 group-hover:opacity-85 transition-opacity duration-700 pointer-events-none sm:animate-[spin_40s_linear_infinite]"
                   style={{
-                    background: 'conic-gradient(from 0deg, #d4af37, #f7d885, #b37714, #ffe89e, #d4af37)',
-                    filter: 'blur(10px)',
+                    background: 'radial-gradient(circle, rgba(247,216,133,0.45) 0%, rgba(212,175,55,0.2) 55%, transparent 75%)',
                   }}
                 />
 
                 {/* Concentric Golden Rim */}
-                <div className="relative w-48 h-48 sm:w-56 sm:h-56 rounded-full p-2 bg-gradient-to-tr from-[#ffe494] via-[#d4af37] to-[#b37714] shadow-[0_0_80px_rgba(212,175,55,0.5),inset_0_0_30px_rgba(212,175,55,0.4)]">
+                <div className="relative w-48 h-48 sm:w-56 sm:h-56 rounded-full p-2 bg-gradient-to-tr from-[#ffe494] via-[#d4af37] to-[#b37714] shadow-[0_0_50px_rgba(212,175,55,0.45),inset_0_0_24px_rgba(212,175,55,0.35)]">
                   <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-b from-[#2d0a10] to-[#120305] border-2 border-[#fff0ba] relative flex items-center justify-center">
                     <img
-                      src="/images/vasavi_goddess_hd.png"
+                      src="/images/vasavi_goddess_sacred.jpg"
                       alt="Sri Vasavi Kanyaka Parameswari Matha"
-                      className="w-full h-full object-cover object-center scale-100 group-hover:scale-105 transition-transform duration-700"
+                      width={224}
+                      height={224}
+                      loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
+                      className="w-full h-full object-cover object-top scale-100 group-hover:scale-105 transition-transform duration-700"
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = '/welcome/welcome-mobile.jpg';
                       }}

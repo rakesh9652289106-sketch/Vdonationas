@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { observeCanvasVisibility } from '@/lib/canvas-visibility';
 
@@ -12,6 +12,7 @@ export default function VasaviGoddess3DCanvas({
   className = 'w-full h-full min-h-[460px]',
 }: VasaviGoddess3DCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
+  const [webglReady, setWebglReady] = useState(false);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -65,6 +66,7 @@ export default function VasaviGoddess3DCanvas({
     // Sacred Goddess Sri Vasavi Kanyaka Parameswari Frameless Image Mesh
     let goddessMesh: THREE.Mesh | null = null;
     const textureLoader = new THREE.TextureLoader();
+    textureLoader.setCrossOrigin('anonymous');
     textureLoader.load('/images/vasavi_goddess_sacred.jpg', (texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.repeat.set(1, 1);
@@ -79,6 +81,7 @@ export default function VasaviGoddess3DCanvas({
       goddessMesh = new THREE.Mesh(goddessGeo, goddessMat);
       goddessMesh.position.set(0, 2.4, 0);
       goddessGroup.add(goddessMesh);
+      setWebglReady(true);
     });
 
     scene.add(goddessGroup);
@@ -201,5 +204,20 @@ export default function VasaviGoddess3DCanvas({
     };
   }, []);
 
-  return <div ref={mountRef} className={className} />;
+  return (
+    <div className={`relative overflow-hidden ${className}`}>
+      {/* Instant fallback image so the Goddess is ALWAYS visible even if WebGL is unavailable or loading */}
+      <img
+        src="/images/vasavi_goddess_sacred.jpg"
+        alt="Sri Vasavi Kanyaka Parameswari Matha"
+        loading="eager"
+        fetchPriority="high"
+        decoding="async"
+        className={`absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-500 ${
+          webglReady ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+      />
+      <div ref={mountRef} className="relative z-10 w-full h-full" />
+    </div>
+  );
 }

@@ -353,6 +353,23 @@ export default function SacredGotramSankalpamWizard() {
           console.warn('[save_devotee_sankalpam RPC error]:', rpcErr);
         }
 
+        // 2. Always persist gotram, sankethanamam, country, state & sankalpam_completed directly
+        try {
+          const profileUpdate: Record<string, any> = {
+            gotram: gotramString,
+            sankethanamam: selectedSankethanamam,
+            country: selectedCountry,
+            state: selectedCountry === 'India' ? selectedState : '',
+            sankalpam_completed: true,
+            updated_at: new Date().toISOString(),
+          };
+          if (devotee.fullName) profileUpdate.full_name = devotee.fullName;
+          if (formattedMobile) profileUpdate.mobile = formattedMobile;
+          await supabase.from('profiles').update(profileUpdate).eq('id', userId);
+        } catch (updErr) {
+          console.warn('[profiles direct update error]:', updErr);
+        }
+
         // 2. Direct profiles upsert with sankalpam_completed: true (+ country & state)
         try {
           const baseProfilePayload = {

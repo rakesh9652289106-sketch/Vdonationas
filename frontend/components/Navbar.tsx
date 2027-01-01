@@ -218,7 +218,7 @@ export default function Navbar() {
                       })`
                     : user.fullName}
                 </span>
-                {medalProgress.currentMedal && (
+                {!user.isGuest && medalProgress.currentMedal && (
                   <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-amber-200 to-amber-300 text-amber-950 font-bold text-[10px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 border border-amber-400/80 shadow-sm leading-none">
                     <span>{medalProgress.currentMedal.badge}</span>
                     <span>{medalProgress.currentMedal.name}</span>
@@ -234,7 +234,7 @@ export default function Navbar() {
                       <p className="font-serif font-bold text-sm text-stone-900 dark:text-stone-100 truncate">
                         {user.fullName}
                       </p>
-                      {medalProgress.currentMedal && (
+                      {!user.isGuest && medalProgress.currentMedal && (
                         <span className="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-300 via-amber-200 to-amber-300 text-amber-950 font-bold text-[10px] border border-amber-400/80 shadow-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 leading-none">
                           <span>{medalProgress.currentMedal.badge}</span>
                           <span>{medalProgress.currentMedal.name}</span>

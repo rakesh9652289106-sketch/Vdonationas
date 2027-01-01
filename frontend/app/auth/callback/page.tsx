@@ -120,9 +120,9 @@ export default function AuthCallbackPage() {
 
         const devoteeEmail = user.email || profile?.email || '';
         const rawDevoteeMobile = profile?.mobile || user.user_metadata?.mobile || '';
-        const isSuper = isSuperAdminUser(rawDevoteeMobile, devoteeEmail);
-        const devoteeMobile = rawDevoteeMobile || (isSuper ? '+919652289106' : '');
         const rawRole = (profile?.role || '').toUpperCase();
+        const isSuper = isSuperAdminUser(rawDevoteeMobile, devoteeEmail) || rawRole === 'SUPER_ADMIN';
+        const devoteeMobile = rawDevoteeMobile || (isSuper ? '+919652289106' : '');
         const effectiveRole = isSuper ? 'SUPER_ADMIN' : getEffectiveUserRole(rawRole, devoteeMobile, devoteeEmail);
         const isSuperAdmin = isSuper;
         const isTempleAdmin = isTempleAdminUser(effectiveRole, devoteeMobile, devoteeEmail);
@@ -281,8 +281,9 @@ export default function AuthCallbackPage() {
           return;
         }
 
-        // 3. For Devotees: Gotram & Sankethanamam are strictly MANDATORY
+        // 3. For Devotees: prompt for Gotram & Sankethanamam ONLY on first login
         const hasCompletedSankalpam =
+          profile?.sankalpam_completed === true ||
           Boolean(
             devoteeGotram &&
             devoteeGotram !== 'General Devotee' &&
