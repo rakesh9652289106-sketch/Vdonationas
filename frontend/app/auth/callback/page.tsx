@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { Sparkles, ShieldCheck } from 'lucide-react';
+import { Sparkles, ShieldCheck, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { templeAudio } from '@/lib/templeAudio';
 import { findGotramBySankethanamam } from '@/lib/gothiram-data';
 import { isSuperAdminUser, isTempleAdminUser, isFinanceAdminUser, getEffectiveUserRole } from '@/lib/rbac';
@@ -12,6 +12,7 @@ export default function AuthCallbackPage() {
   const router = useRouter();
   const [statusMessage, setStatusMessage] = useState('Verifying sacred credentials with Sri Vasavi Matha Sanctuary...');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isVerified, setIsVerified] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -200,10 +201,11 @@ export default function AuthCallbackPage() {
             }
           } catch (e) {}
 
+          setIsVerified(true);
           setStatusMessage('Welcome, Super Admin RAKESH! Entering Command Center...');
           setTimeout(() => {
             router.replace('/admin/super/dashboard');
-          }, 600);
+          }, 800);
           return;
         }
 
@@ -237,10 +239,11 @@ export default function AuthCallbackPage() {
             }
           } catch (e) {}
 
+          setIsVerified(true);
           setStatusMessage('Welcome, Temple Admin! Entering Devasthanam Portal...');
           setTimeout(() => {
             router.replace('/admin/temple/dashboard');
-          }, 600);
+          }, 800);
           return;
         }
 
@@ -274,10 +277,11 @@ export default function AuthCallbackPage() {
             }
           } catch (e) {}
 
+          setIsVerified(true);
           setStatusMessage('Welcome, Finance Admin! Entering Sanctuary Finance Portal...');
           setTimeout(() => {
             router.replace('/admin/finance/dashboard');
-          }, 600);
+          }, 800);
           return;
         }
 
@@ -316,10 +320,11 @@ export default function AuthCallbackPage() {
             document.cookie = 'vdonations_auth=1; path=/; max-age=86400; SameSite=Lax';
           } catch (e) {}
 
+          setIsVerified(true);
           setStatusMessage('Welcome! Proceeding to Sacred Gotram (102 Gotras) & Sankethanamam...');
           setTimeout(() => {
             router.replace('/sankalpam/gotram');
-          }, 800);
+          }, 900);
         } else {
           // SUBSEQUENT LOGINS (Same Email): Details already saved, never ask again!
           const userSession = {
@@ -356,10 +361,11 @@ export default function AuthCallbackPage() {
             }
           } catch (e) {}
 
+          setIsVerified(true);
           setStatusMessage('Blessed by Sri Vasavi Matha! Entering your sanctuary...');
           setTimeout(() => {
             router.replace('/');
-          }, 600);
+          }, 800);
         }
       } catch (err: any) {
         console.error('[OAuth Callback Profile Sync Error]:', err);
@@ -381,12 +387,27 @@ export default function AuthCallbackPage() {
       <div className="relative w-full max-w-md p-8 rounded-3xl bg-[#1f0509]/95 border-2 border-[#d4af37]/60 shadow-[0_25px_80px_rgba(0,0,0,0.9),0_0_50px_rgba(212,175,55,0.3)] text-center space-y-6">
         
         {/* Ornate Gold Diya Halo */}
-        <div className="relative mx-auto w-20 h-20 rounded-full bg-gradient-to-tr from-[#ffe494] via-[#d4af37] to-[#804f08] p-1 shadow-[0_0_35px_rgba(212,175,55,0.6)] flex items-center justify-center">
+        <div
+          className={`relative mx-auto w-24 h-24 rounded-full p-1 flex items-center justify-center transition-all duration-500 ${
+            errorMessage
+              ? 'bg-gradient-to-tr from-amber-500 via-red-500 to-amber-700 shadow-[0_0_35px_rgba(245,158,11,0.45)]'
+              : isVerified
+              ? 'bg-gradient-to-tr from-emerald-400 via-[#d4af37] to-emerald-600 shadow-[0_0_40px_rgba(52,211,153,0.65)] scale-105'
+              : 'bg-gradient-to-tr from-[#ffe494] via-[#d4af37] to-[#804f08] shadow-[0_0_35px_rgba(212,175,55,0.6)]'
+          }`}
+        >
           <div className="w-full h-full rounded-full bg-[#170305] flex items-center justify-center">
             {errorMessage ? (
-              <span className="text-3xl">⚠️</span>
+              <AlertTriangle className="w-10 h-10 text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.6)]" />
+            ) : isVerified ? (
+              <div className="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-400/50 flex items-center justify-center animate-in zoom-in duration-300">
+                <CheckCircle2 className="w-10 h-10 text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.75)]" />
+              </div>
             ) : (
-              <div className="w-10 h-10 border-3 border-[#f5d77f] border-t-transparent rounded-full animate-spin" />
+              <div className="relative flex items-center justify-center w-14 h-14">
+                <div className="w-14 h-14 rounded-full border-[3px] border-[#f5d77f]/20 border-t-[#ffe494] border-r-[#d4af37] animate-spin" />
+                <Sparkles className="w-5 h-5 text-[#ffe494] absolute animate-pulse drop-shadow-[0_0_8px_rgba(255,228,148,0.8)]" />
+              </div>
             )}
           </div>
         </div>
@@ -399,7 +420,11 @@ export default function AuthCallbackPage() {
           </div>
           
           <h2 className="text-xl font-serif font-bold text-[#ffe89e]">
-            {errorMessage ? 'Devotee Verification Notice' : 'Connecting to Sacred Portal'}
+            {errorMessage
+              ? 'Devotee Verification Notice'
+              : isVerified
+              ? 'Verification Successful'
+              : 'Connecting to Sacred Portal'}
           </h2>
           
           <p className="text-xs text-[#e8cda2] leading-relaxed">

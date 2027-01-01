@@ -22,6 +22,10 @@ import { UserRoleType } from '@/lib/types';
 import { useLanguage } from '@/lib/language-context';
 import { useAuth } from '@/lib/auth-context';
 import { isSuperAdminUser, isTempleAdminUser, isFinanceAdminUser } from '@/lib/rbac';
+import { Temple } from '@/lib/types';
+import SuperAdminPortalSelectorModal, {
+  AdminDirectoryMode,
+} from '@/components/admin/SuperAdminPortalSelectorModal';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -32,6 +36,7 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [portalSelectorMode, setPortalSelectorMode] = useState<AdminDirectoryMode | null>(null);
 
   // Strict RBAC: Only 9652289106 can access Super Admin and all 4 panels
   const isSuperAdmin = isSuperAdminUser(user?.mobile, user?.email);
@@ -57,9 +62,28 @@ export default function Navbar() {
   };
 
   const handleSelectPortal = (role: UserRoleType, targetPath: string) => {
+    if (isSuperAdmin && (role === 'TEMPLE_ADMIN' || role === 'FINANCE_ADMIN')) {
+      setIsRoleDropdownOpen(false);
+      setPortalSelectorMode(role);
+      return;
+    }
     switchActiveRole(role);
     setIsRoleDropdownOpen(false);
     router.push(targetPath);
+  };
+
+  const handleOpenSelectedTemplePortal = (temple: Temple, mode: AdminDirectoryMode) => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('vdonations_active_role', mode);
+      localStorage.setItem('vdonations_temple_id', temple.id);
+      localStorage.setItem('vdonations_temple_code', temple.code);
+      localStorage.setItem('vdonations_temple_name', temple.name);
+    }
+    switchActiveRole(mode);
+    setPortalSelectorMode(null);
+    router.push(
+      mode === 'TEMPLE_ADMIN' ? '/admin/temple/dashboard' : '/admin/finance/dashboard'
+    );
   };
 
   const handleSignOut = async () => {
@@ -398,6 +422,16 @@ export default function Navbar() {
             {t('navAutopay')}
           </Link>
         </div>
+      )}
+
+      {/* Super Admin Temple / Finance Admin Directory Modal */}
+      {isSuperAdmin && (
+        <SuperAdminPortalSelectorModal
+          isOpen={portalSelectorMode !== null}
+          initialMode={portalSelectorMode || 'TEMPLE_ADMIN'}
+          onClose={() => setPortalSelectorMode(null)}
+          onOpenTemple={handleOpenSelectedTemplePortal}
+        />
       )}
     </header>
   );
