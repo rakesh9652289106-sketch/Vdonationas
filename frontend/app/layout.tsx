@@ -1,15 +1,16 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import DevaAIAssistantModal from '@/components/DevaAIAssistantModal';
+const DevaAIAssistantModal = dynamic(() => import('@/components/DevaAIAssistantModal'), { ssr: false });
 import MobileTopBar from '@/components/mobile/MobileTopBar';
 import MobileBottomNav from '@/components/mobile/MobileBottomNav';
-import MobileAppDrawer from '@/components/mobile/MobileAppDrawer';
-import MobileNotificationSheet from '@/components/mobile/MobileNotificationSheet';
+const MobileAppDrawer = dynamic(() => import('@/components/mobile/MobileAppDrawer'), { ssr: false });
+const MobileNotificationSheet = dynamic(() => import('@/components/mobile/MobileNotificationSheet'), { ssr: false });
 import { LanguageProvider } from '@/lib/language-context';
 import { ConfirmAlertProvider } from '@/lib/confirm-alert-context';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
@@ -134,21 +135,25 @@ function LayoutShell({ children }: { children: React.ReactNode }) {
       {/* Native Mobile Bottom Navigation Bar (Fixed at bottom on < md) */}
       <MobileBottomNav />
 
-      {/* Native Slide-Over App Drawer */}
-      <MobileAppDrawer
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
-        currentUser={currentUser}
-        onSwitchUser={handleSwitchUser}
-        isDarkMode={isDarkMode}
-        onToggleDarkMode={toggleDarkMode}
-      />
+      {/* Native Slide-Over App Drawer (lazy loaded only when opened) */}
+      {isDrawerOpen && (
+        <MobileAppDrawer
+          isOpen={isDrawerOpen}
+          onClose={() => setIsDrawerOpen(false)}
+          currentUser={currentUser}
+          onSwitchUser={handleSwitchUser}
+          isDarkMode={isDarkMode}
+          onToggleDarkMode={toggleDarkMode}
+        />
+      )}
 
-      {/* Native Slide-Up Notification Sheet */}
-      <MobileNotificationSheet
-        isOpen={isNotificationOpen}
-        onClose={() => setIsNotificationOpen(false)}
-      />
+      {/* Native Slide-Up Notification Sheet (lazy loaded only when opened) */}
+      {isNotificationOpen && (
+        <MobileNotificationSheet
+          isOpen={isNotificationOpen}
+          onClose={() => setIsNotificationOpen(false)}
+        />
+      )}
 
       {/* Floating DevaAI Assistant Button (controlled by Super Admin flag) */}
       {devaAIVisible && (
@@ -162,8 +167,8 @@ function LayoutShell({ children }: { children: React.ReactNode }) {
             <span className="text-xs font-bold font-serif hidden sm:inline">Ask DevaAI</span>
           </button>
 
-          {/* DevaAI Modal */}
-          <DevaAIAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} />
+          {/* DevaAI Modal (lazy loaded only when opened) */}
+          {isAiOpen && <DevaAIAssistantModal isOpen={isAiOpen} onClose={() => setIsAiOpen(false)} />}
         </>
       )}
     </>

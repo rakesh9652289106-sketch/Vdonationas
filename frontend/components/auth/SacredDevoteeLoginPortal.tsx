@@ -52,6 +52,19 @@ export default function SacredDevoteeLoginPortal({
   // Mobile uniqueness state
   const [isCheckingMobile, setIsCheckingMobile] = useState(false);
   const [mobileAlreadyExistsError, setMobileAlreadyExistsError] = useState<string | null>(null);
+  const [verifiedGoogleEmail, setVerifiedGoogleEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (mounted && session?.user?.email && session.user.app_metadata?.provider === 'google') {
+        setVerifiedGoogleEmail(session.user.email);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Forgot Password Modal States
   const [showForgotPassword, setShowForgotPassword] = useState(false);
@@ -206,13 +219,37 @@ export default function SacredDevoteeLoginPortal({
         console.warn('[VDonations] Mobile check error:', checkErr);
       }
 
-      // 3. Store pending sankalpam devotee data and proceed to Step 2
+      // 3. Require Google verification in addition to Name, Mobile & Strong Password
+      if (!verifiedGoogleEmail) {
+        const pendingPreVerify = {
+          fullName: fullName.trim() || 'Sri Vasavi Devotee',
+          mobileNumber: cleanMobile,
+          password: password,
+          authProvider: 'sankalpam_google_pending',
+        };
+        try {
+          localStorage.setItem('vdonations_pending_sankalpam', JSON.stringify(pendingPreVerify));
+        } catch (e) {}
+        setLoading(false);
+        setStatusMsg({
+          type: 'error',
+          text: 'Google verification is required. Please click "Verify with Google / Gmail" first to continue.',
+        });
+        showAlert({
+          type: 'warning',
+          title: 'Google Verification Required',
+          message: 'New Sankalpam requires your Full Name, Mobile Number, Strong Password, and Google account verification. Please click "Verify with Google / Gmail" to proceed.',
+        });
+        return;
+      }
+
+      // 4. Store pending sankalpam devotee data and proceed to Step 2
       const pendingDevotee = {
         fullName: fullName.trim() || 'Sri Vasavi Devotee',
         mobileNumber: cleanMobile,
-        email: `${cleanMobile}@vasavi.dev`,
+        email: verifiedGoogleEmail,
         password: password,
-        authProvider: 'sankalpam_form',
+        authProvider: 'google',
       };
 
       try {
@@ -1193,6 +1230,46 @@ export default function SacredDevoteeLoginPortal({
                     </div>
                   )}
 
+                  {/* In New Sankalpam, Google Verification comes FIRST (no OR divider, no Guest button) */}
+                  {activeTab === 'register' && (
+                    <div className="space-y-2 mb-2">
+                      {verifiedGoogleEmail ? (
+                        <div className="w-full h-11 rounded-full bg-emerald-950/70 border border-emerald-400/60 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-2 px-4">
+                          <span>✓ Google Verified:</span>
+                          <span className="font-mono truncate">{verifiedGoogleEmail}</span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const cleanMob = mobileNumber.replace(/\D/g, '');
+                            try {
+                              localStorage.setItem(
+                                'vdonations_pending_sankalpam',
+                                JSON.stringify({
+                                  fullName: fullName.trim(),
+                                  mobileNumber: cleanMob,
+                                  password,
+                                  authProvider: 'sankalpam_google_pending',
+                                })
+                              );
+                            } catch {}
+                            void handleGoogleLogin();
+                          }}
+                          className="w-full h-11 rounded-full bg-[#150306] hover:bg-[#28080f] border border-[#d4af37]/60 hover:border-[#ffe18d] text-white text-xs font-semibold flex items-center justify-center gap-2.5 transition-all shadow-sm cursor-pointer"
+                        >
+                          <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                          </svg>
+                          <span>Verify with Google / Gmail (Required)</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   {/* Primary Radiant Golden CTA Button with Shimmer */}
                   <button
                     type="submit"
@@ -1215,39 +1292,44 @@ export default function SacredDevoteeLoginPortal({
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                   </button>
 
-                  {/* Divider: OR */}
-                  <div className="flex items-center justify-center gap-3 my-2">
-                    <span className="flex-1 h-[1px] bg-[#d4af37]/30" />
-                    <span className="text-[11px] font-bold font-serif text-[#f5d77f] tracking-widest">✦ OR ✦</span>
-                    <span className="flex-1 h-[1px] bg-[#d4af37]/30" />
-                  </div>
+                  {/* In Devotee Sign In tab only: OR divider, Google Sign-In, and Guest Entry */}
+                  {activeTab === 'login' && (
+                    <>
+                      {/* Divider: OR */}
+                      <div className="flex items-center justify-center gap-3 my-2">
+                        <span className="flex-1 h-[1px] bg-[#d4af37]/30" />
+                        <span className="text-[11px] font-bold font-serif text-[#f5d77f] tracking-widest">✦ OR ✦</span>
+                        <span className="flex-1 h-[1px] bg-[#d4af37]/30" />
+                      </div>
 
-                  {/* Secondary Action: Continue with Google / Gmail */}
-                  <button
-                    type="button"
-                    onClick={handleGoogleLogin}
-                    className="w-full h-11 rounded-full bg-[#150306] hover:bg-[#28080f] border border-[#d4af37]/40 hover:border-[#ffe18d] text-white text-xs font-semibold flex items-center justify-center gap-2.5 transition-all shadow-sm cursor-pointer"
-                  >
-                    <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
-                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                    </svg>
-                    <span>Continue with Google / Gmail</span>
-                  </button>
+                      {/* Secondary Action: Continue with Google / Gmail */}
+                      <button
+                        type="button"
+                        onClick={handleGoogleLogin}
+                        className="w-full h-11 rounded-full bg-[#150306] hover:bg-[#28080f] border border-[#d4af37]/40 hover:border-[#ffe18d] text-white text-xs font-semibold flex items-center justify-center gap-2.5 transition-all shadow-sm cursor-pointer"
+                      >
+                        <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
+                          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                        </svg>
+                        <span>Continue with Google / Gmail</span>
+                      </button>
 
-                  {/* Instant Atithi (Guest) Entry Button */}
-                  <div className="pt-1.5 text-center">
-                    <button
-                      type="button"
-                      onClick={handleGuestEntry}
-                      className="w-full py-2.5 px-4 rounded-full bg-gradient-to-r from-[#5a1523]/70 to-[#380b13]/70 hover:from-[#751c2f] hover:to-[#4a0e19] border border-[#f5d77f]/50 hover:border-[#f5d77f] text-[#fbe18d] font-serif font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm hover:scale-[1.01]"
-                    >
-                      <span>🪔</span>
-                      <span>Explore Sanctuary as Guest (Atithi Devotee) ➔</span>
-                    </button>
-                  </div>
+                      {/* Instant Atithi (Guest) Entry Button */}
+                      <div className="pt-1.5 text-center">
+                        <button
+                          type="button"
+                          onClick={handleGuestEntry}
+                          className="w-full py-2.5 px-4 rounded-full bg-gradient-to-r from-[#5a1523]/70 to-[#380b13]/70 hover:from-[#751c2f] hover:to-[#4a0e19] border border-[#f5d77f]/50 hover:border-[#f5d77f] text-[#fbe18d] font-serif font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm hover:scale-[1.01]"
+                        >
+                          <span>🪔</span>
+                          <span>Explore Sanctuary as Guest (Atithi Devotee) ➔</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
 
                 </form>
 

@@ -293,9 +293,17 @@ export default function AuthCallbackPage() {
 
         if (!hasCompletedSankalpam) {
           // FIRST TIME ONLY: Prompt for Gotram & Sankethanamam
+          // Preserve any name/mobile/password entered in New Sankalpam before Google verification
+          let existingPending: any = {};
+          try {
+            const rawPending = localStorage.getItem('vdonations_pending_sankalpam');
+            if (rawPending) existingPending = JSON.parse(rawPending);
+          } catch {}
+
           const pendingData = {
-            fullName: devoteeName,
-            mobileNumber: devoteeMobile || '',
+            fullName: existingPending.fullName || devoteeName,
+            mobileNumber: existingPending.mobileNumber || devoteeMobile || '',
+            password: existingPending.password || undefined,
             email: devoteeEmail,
             authProvider: 'google',
             userId: user.id,
