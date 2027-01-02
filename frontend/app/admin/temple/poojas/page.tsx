@@ -56,6 +56,7 @@ import {
   saveSevaModifications,
 } from '@/lib/quota-store';
 import { useConfirmAlert } from '@/lib/confirm-alert-context';
+import { DevotionalSelect } from '@/components/ui/DevotionalSelect';
 
 export default function TemplePoojasAdminPage() {
   const { t } = useLanguage();
@@ -1365,10 +1366,9 @@ export default function TemplePoojasAdminPage() {
                 <label className="block font-bold text-stone-700 dark:text-stone-300 uppercase text-[10px]">
                   Select Specific Seva / Pooja to Release *
                 </label>
-                <select
+                <DevotionalSelect
                   value={releaseForm.sevaId}
-                  onChange={(e) => {
-                    const newSevaId = e.target.value;
+                  onChange={(newSevaId) => {
                     const statuses = getRolling12MonthsStatus(newSevaId, releases);
                     const firstAvailable = statuses.find((s) => s.isSelectable);
                     setReleaseForm({
@@ -1377,14 +1377,17 @@ export default function TemplePoojasAdminPage() {
                       ...(firstAvailable ? { targetMonth: firstAvailable.month, targetYear: firstAvailable.year } : {}),
                     });
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 font-bold focus:ring-2 focus:ring-amber-400"
-                >
-                  {poojas.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title} (₹{p.price})
-                    </option>
-                  ))}
-                </select>
+                  options={poojas.map((p, idx) => ({
+                    value: p.id,
+                    label: `${p.title} (₹${p.price})`,
+                    sublabel: p.duration ? `Duration: ${p.duration}` : undefined,
+                    badge: String(idx + 1),
+                  }))}
+                  placeholder="Choose a specific Seva / Pooja..."
+                  searchPlaceholder="Search sevas & poojas..."
+                  footerText="sevas"
+                  buttonClassName="rounded-xl border-amber-400/60 bg-stone-50 dark:bg-stone-800 py-2.5 px-3.5 text-xs font-bold text-stone-900 dark:text-stone-100 hover:border-amber-500"
+                />
                 <p className="text-[10px] text-stone-500">Individual specific seva release quota</p>
               </div>
 
@@ -1489,20 +1492,24 @@ export default function TemplePoojasAdminPage() {
                   <label className="block font-bold text-devotional-maroon dark:text-amber-400 uppercase text-[10px]">
                     Release Time (09:00 AM – 06:30 PM) *
                   </label>
-                  <select
+                  <DevotionalSelect
                     value={releaseForm.releaseTime}
-                    onChange={(e) => setReleaseForm({ ...releaseForm, releaseTime: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 font-bold focus:ring-2 focus:ring-amber-400"
-                  >
-                    <option value="09:00 AM">09:00 AM (Morning Slot)</option>
-                    <option value="10:00 AM">10:00 AM</option>
-                    <option value="11:30 AM">11:30 AM</option>
-                    <option value="01:00 PM">01:00 PM (Afternoon Slot)</option>
-                    <option value="02:30 PM">02:30 PM</option>
-                    <option value="04:00 PM">04:00 PM</option>
-                    <option value="05:30 PM">05:30 PM</option>
-                    <option value="06:30 PM">06:30 PM (Evening Limit)</option>
-                  </select>
+                    onChange={(val) => setReleaseForm({ ...releaseForm, releaseTime: val })}
+                    options={[
+                      { value: '09:00 AM', label: '09:00 AM', sublabel: 'Morning Slot', badge: 'AM' },
+                      { value: '10:00 AM', label: '10:00 AM', badge: 'AM' },
+                      { value: '11:30 AM', label: '11:30 AM', badge: 'AM' },
+                      { value: '01:00 PM', label: '01:00 PM', sublabel: 'Afternoon Slot', badge: 'PM' },
+                      { value: '02:30 PM', label: '02:30 PM', badge: 'PM' },
+                      { value: '04:00 PM', label: '04:00 PM', badge: 'PM' },
+                      { value: '05:30 PM', label: '05:30 PM', badge: 'PM' },
+                      { value: '06:30 PM', label: '06:30 PM', sublabel: 'Evening Limit', badge: 'PM' },
+                    ]}
+                    placeholder="Select release time..."
+                    searchPlaceholder="Search time slot..."
+                    showSparkle={false}
+                    buttonClassName="rounded-xl border-amber-400/60 bg-white dark:bg-stone-800 py-2.5 px-3.5 text-xs font-bold text-stone-900 dark:text-stone-100"
+                  />
                 </div>
                 <p className="col-span-full text-[10px] text-amber-800 dark:text-amber-300 flex items-center gap-1">
                   <Timer className="w-3.5 h-3.5" /> Note: A 3-hour minimum time gap will be validated against other seva releases on this date.

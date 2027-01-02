@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { MOCK_DONATIONS } from '@/lib/mock-data';
 import ReceiptViewModal from '@/components/ReceiptViewModal';
+import { donationsService } from '@/lib/supabase-service';
+import { supabase } from '@/lib/supabase';
 import VasaviSevaCertificateModal from '@/components/VasaviSevaCertificateModal';
 import DevaAIAssistantModal from '@/components/DevaAIAssistantModal';
 import Medal3DCard from '@/components/3d/Medal3DCard';
@@ -58,6 +59,8 @@ export default function DevoteeDashboardPage() {
   const [showDevaAI, setShowDevaAI] = useState(false);
   const [selectedMedalTier, setSelectedMedalTier] = useState<MedalTier | null>(null);
   const [scheduledInitiatives, setScheduledInitiatives] = useState<Initiative[]>([]);
+  const [realDonations, setRealDonations] = useState<any[]>([]);
+  const [activeAutopayMonthly, setActiveAutopayMonthly] = useState<number>(0);
 
   useEffect(() => {
     async function loadInitiatives() {
@@ -72,25 +75,75 @@ export default function DevoteeDashboardPage() {
     loadInitiatives();
   }, []);
 
-  const medalProgress = calculateDevoteeMedals(MOCK_DONATIONS);
+  useEffect(() => {
+    let active = true;
+    if (!user?.id || user.isGuest) {
+      setRealDonations([]);
+      setActiveAutopayMonthly(0);
+      return;
+    }
 
-  const monthlyTrendData = [
-    { month: 'Jan', amount: 15000 },
-    { month: 'Feb', amount: 20000 },
-    { month: 'Mar', amount: 10001 },
-    { month: 'Apr', amount: 35000 },
-    { month: 'May', amount: 25001 },
-    { month: 'Jun', amount: 18000 },
-    { month: 'Jul', amount: 50000 },
-    { month: 'Aug', amount: 35002 },
-  ];
+    donationsService
+      .getDevoteeDonations(user.id)
+      .then((dons) => {
+        if (!active) return;
+        const verified = (dons || []).filter((d: any) =>
+          ['SUCCESS', 'PAID', 'VERIFIED'].includes(String(d.status || '').toUpperCase())
+        );
+        setRealDonations(verified);
+      })
+      .catch(() => {
+        if (active) setRealDonations([]);
+      });
 
-  const categoryDistribution = [
-    { name: 'Annadanam Seva', value: 45000, color: '#E06D29' },
-    { name: 'Pushpa Seva', value: 15000, color: '#D4AF37' },
-    { name: 'Matha Development', value: 35000, color: '#6B1D2F' },
-    { name: 'Education & Welfare', value: 30500, color: '#10B981' },
-  ];
+    supabase
+      .from('autopay_subscriptions')
+      .select('amount, status')
+      .eq('user_id', user.id)
+      .eq('status', 'ACTIVE')
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (!error && Array.isArray(data)) {
+          setActiveAutopayMonthly(
+            data.reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0)
+          );
+        } else {
+          setActiveAutopayMonthly(0);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?.isGuest]);
+
+  const medalProgress = calculateDevoteeMedals(realDonations);
+
+  const monthNamesShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const currentYr = new Date().getFullYear();
+  const monthlyTrendTotals = new Array(12).fill(0);
+  const categoryTotalsMap: Record<string, number> = {};
+
+  realDonations.forEach((d) => {
+    const dt = d.created_at ? new Date(d.created_at) : null;
+    if (dt && dt.getFullYear() === currentYr) {
+      monthlyTrendTotals[dt.getMonth()] += Number(d.amount || 0);
+    }
+    const catName = d.category_name || d.purpose || 'Seva Offering';
+    categoryTotalsMap[catName] = (categoryTotalsMap[catName] || 0) + Number(d.amount || 0);
+  });
+
+  const monthlyTrendData = monthNamesShort.map((month, idx) => ({
+    month,
+    amount: monthlyTrendTotals[idx],
+  }));
+
+  const palette = ['#E06D29', '#D4AF37', '#6B1D2F', '#10B981', '#3B82F6'];
+  const categoryDistribution = Object.entries(categoryTotalsMap).map(([name, value], idx) => ({
+    name,
+    value,
+    color: palette[idx % palette.length],
+  }));
 
   const handleDownloadAnnualStatement = () => {
     showAlert({
@@ -169,13 +222,13 @@ export default function DevoteeDashboardPage() {
             <Award className="w-3.5 h-3.5 text-emerald-500 shrink-0" /> Devotee Medal Tier
           </p>
           <div className="flex items-start gap-1.5 min-w-0">
-            <span className="text-lg shrink-0 mt-0.5">🏆</span>
+            <span className="text-lg shrink-0 mt-0.5">{medalProgress.currentMedal ? medalProgress.currentMedal.badge : '🪔'}</span>
             <p className="text-lg sm:text-xl font-bold font-serif text-amber-600 leading-tight break-words min-w-0">
-              {medalProgress.currentMedal ? medalProgress.currentMedal.name : 'Swarna Seva'}
+              {medalProgress.currentMedal ? medalProgress.currentMedal.name : 'No Medal Yet'}
             </p>
           </div>
           <p className="text-[10px] text-stone-500 break-words">
-            Next Tier: {medalProgress.nextMedal ? medalProgress.nextMedal.name : 'Diamond'}
+            Next Tier: {medalProgress.nextMedal ? `${medalProgress.nextMedal.name} (₹${medalProgress.nextMedal.minAmount.toLocaleString('en-IN')})` : 'Max Tier Achieved'}
           </p>
         </div>
 
@@ -184,9 +237,11 @@ export default function DevoteeDashboardPage() {
             <Repeat className="w-3.5 h-3.5 text-devotional-saffron shrink-0" /> Monthly Autopay
           </p>
           <p className="text-xl sm:text-2xl font-bold font-serif text-emerald-600 break-words">
-            ₹1,016<span className="text-xs font-sans text-stone-500">/mo</span>
+            ₹{activeAutopayMonthly.toLocaleString('en-IN')}<span className="text-xs font-sans text-stone-500">/mo</span>
           </p>
-          <p className="text-[10px] text-emerald-600 font-semibold">Nitya Annadanam Active</p>
+          <p className="text-[10px] text-stone-500 font-semibold">
+            {activeAutopayMonthly > 0 ? 'Active AutoPay Mandate' : 'No active AutoPay yet'}
+          </p>
         </div>
       </div>
 
@@ -332,65 +387,73 @@ export default function DevoteeDashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-              {MOCK_DONATIONS.slice(0, 5).map((d) => (
-                <tr key={d.id} className="hover:bg-stone-50 dark:hover:bg-stone-800/50">
-                  <td className="p-3 font-mono font-bold text-devotional-maroon dark:text-amber-400">
-                    {d.donationId}
-                  </td>
-                  <td className="p-3 font-bold text-stone-900 dark:text-stone-100">
-                    {d.categoryName}
-                  </td>
-                  <td className="p-3 text-stone-600 dark:text-stone-400">
-                    {d.templeName}
-                  </td>
-                  <td className="p-3 font-bold text-emerald-700 dark:text-emerald-400">
-                    ₹{d.amount.toLocaleString('en-IN')}
-                  </td>
-                  <td className="p-3">
-                    <span className="px-2.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
-                      {d.status}
-                    </span>
-                  </td>
-                  <td className="p-3 text-right space-x-2">
-                    <button
-                      onClick={() =>
-                        setActiveReceipt({
-                          receiptNo: d.donationId,
-                          donationId: d.id,
-                          templeName: d.templeName,
-                          trustName: 'Sri Vasavi Kanyaka Parameswari Matha Trust',
-                          donorName: devoteeDisplayName,
-                          amount: d.amount,
-                          categoryName: d.categoryName,
-                          date: d.createdAt || '24 Aug 2026',
-                          paymentMethod: d.paymentMethod,
-                          transactionId: d.transactionId,
-                          verificationCode: d.verificationCode,
-                        })
-                      }
-                      className="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-bold hover:bg-amber-400 hover:text-stone-950 transition-colors"
-                    >
-                      Receipt
-                    </button>
-                    <button
-                      onClick={() =>
-                        setActiveCertificate({
-                          devoteeName: devoteeDisplayName,
-                          sevaType: d.categoryName,
-                          amount: d.amount,
-                          date: d.createdAt || '24 Aug 2026',
-                          transactionId: d.transactionId,
-                          receiptNo: d.donationId,
-                          templeName: d.templeName,
-                        })
-                      }
-                      className="px-2.5 py-1 rounded-lg bg-devotional-saffron text-white font-bold hover:brightness-110 transition-colors"
-                    >
-                      Certificate
-                    </button>
+              {realDonations.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="p-6 text-center text-stone-500 text-xs">
+                    No verified offerings yet. Your donations and receipts will appear here once completed.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                realDonations.slice(0, 5).map((d) => (
+                  <tr key={d.id} className="hover:bg-stone-50 dark:hover:bg-stone-800/50">
+                    <td className="p-3 font-mono font-bold text-devotional-maroon dark:text-amber-400">
+                      {d.donation_id || d.id}
+                    </td>
+                    <td className="p-3 font-bold text-stone-900 dark:text-stone-100">
+                      {d.category_name || d.purpose || 'Seva Offering'}
+                    </td>
+                    <td className="p-3 text-stone-600 dark:text-stone-400">
+                      {d.temple_name || 'Sri Vasavi Matha'}
+                    </td>
+                    <td className="p-3 font-bold text-emerald-700 dark:text-emerald-400">
+                      ₹{Number(d.amount || 0).toLocaleString('en-IN')}
+                    </td>
+                    <td className="p-3">
+                      <span className="px-2.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
+                        {d.status}
+                      </span>
+                    </td>
+                    <td className="p-3 text-right space-x-2">
+                      <button
+                        onClick={() =>
+                          setActiveReceipt({
+                            receiptNo: d.donation_id || d.id,
+                            donationId: d.id,
+                            templeName: d.temple_name || 'Sri Vasavi Matha',
+                            trustName: 'Sri Vasavi Kanyaka Parameswari Matha Trust',
+                            donorName: devoteeDisplayName,
+                            amount: Number(d.amount || 0),
+                            categoryName: d.category_name || d.purpose || 'Seva Offering',
+                            date: d.created_at ? new Date(d.created_at).toLocaleDateString('en-IN') : '',
+                            paymentMethod: d.payment_method || 'ONLINE',
+                            transactionId: d.transaction_id || '',
+                            verificationCode: d.donation_id || d.id,
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-bold hover:bg-amber-400 hover:text-stone-950 transition-colors"
+                      >
+                        Receipt
+                      </button>
+                      <button
+                        onClick={() =>
+                          setActiveCertificate({
+                            devoteeName: devoteeDisplayName,
+                            sevaType: d.category_name || d.purpose || 'Seva Offering',
+                            amount: Number(d.amount || 0),
+                            date: d.created_at ? new Date(d.created_at).toLocaleDateString('en-IN') : '',
+                            transactionId: d.transaction_id || '',
+                            receiptNo: d.donation_id || d.id,
+                            templeName: d.temple_name || 'Sri Vasavi Matha',
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-devotional-saffron text-white font-bold hover:brightness-110 transition-colors"
+                      >
+                        Certificate
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

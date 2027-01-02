@@ -28,6 +28,10 @@ import { donationsService, templeService, paymentGatewayService } from '@/lib/su
 import { Temple } from '@/lib/types';
 import { useAuth } from '@/lib/auth-context';
 import { DEVOTIONAL_SEVAS, findDevotionalSeva, DevotionalSeva } from '@/lib/seva-data';
+import {
+  getTempleSevaVisibility,
+  getCustomApprovedCategoriesForTemple,
+} from '@/lib/temple-governance-store';
 
 function DonationFormContent() {
   const searchParams = useSearchParams();
@@ -69,6 +73,49 @@ function DonationFormContent() {
   }, [initialTempleId]);
   const [selectedSeva, setSelectedSeva] = useState<DevotionalSeva | undefined>(matchedInitialSeva);
   const [showSevaSelector, setShowSevaSelector] = useState(false);
+  const [availableSevas, setAvailableSevas] = useState<DevotionalSeva[]>(DEVOTIONAL_SEVAS);
+
+  React.useEffect(() => {
+    const computeSevas = () => {
+      const visibilityMap = getTempleSevaVisibility(selectedTempleId);
+      const visibleStandard = DEVOTIONAL_SEVAS.filter(
+        (seva) => visibilityMap[seva.id] !== false
+      );
+      const customApproved = getCustomApprovedCategoriesForTemple(selectedTempleId).map(
+        (cat): DevotionalSeva => ({
+          id: cat.id,
+          name: cat.name,
+          teluguName: cat.name,
+          subtitle: 'Temple-Special Seva',
+          teluguSubtitle: 'ప్రత్యేక ఆలయ సేవ',
+          desc: cat.description,
+          icon: cat.icon || '🪔',
+          amount: 1001,
+          presets: [501, 1001, 2501, 5001, 10001],
+          mantra: 'Sacred Temple-Specific Offering',
+          deity: 'Sri Vasavi Kanyaka Parameswari Ammavaru',
+          tag: 'SPECIAL SEVA',
+          taxInfo: 'Exempt under Section 80G(5)(vi) of IT Act 1961',
+        })
+      );
+      const merged = [...visibleStandard, ...customApproved];
+      setAvailableSevas(merged);
+
+      if (merged.length > 0 && selectedSeva && !merged.some((s) => s.id === selectedSeva.id)) {
+        setSelectedSeva(merged[0]);
+        setPurpose(merged[0].name);
+        setAmount(merged[0].amount);
+      }
+    };
+
+    computeSevas();
+    window.addEventListener('temple_seva_visibility_updated', computeSevas);
+    window.addEventListener('categories_updated', computeSevas);
+    return () => {
+      window.removeEventListener('temple_seva_visibility_updated', computeSevas);
+      window.removeEventListener('categories_updated', computeSevas);
+    };
+  }, [selectedTempleId]);
 
   const [purpose, setPurpose] = useState<string>(
     matchedInitialSeva
@@ -425,7 +472,7 @@ function DonationFormContent() {
                     onClick={() => setShowSevaSelector(true)}
                     className="text-xs text-amber-700 dark:text-amber-400 hover:underline font-semibold flex items-center gap-1"
                   >
-                    <span>⇄ Browse all 7 sevas</span>
+                    <span>⇄ Browse all {availableSevas.length} sevas</span>
                   </button>
                 )}
               </div>
@@ -461,7 +508,7 @@ function DonationFormContent() {
               ) : (
                 /* Full grid of all 7 Authentic Sevas with clean UI */
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {DEVOTIONAL_SEVAS.map((seva) => {
+                  {availableSevas.map((seva) => {
                     const isSelected = (selectedSeva?.id === seva.id) || (purpose === seva.name);
                     return (
                       <button

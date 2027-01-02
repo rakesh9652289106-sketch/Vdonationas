@@ -832,14 +832,14 @@ export default function SuperAdminTemplesPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                              req.action === 'CREATE'
+                              req.action === 'CREATE' || req.action === 'SHOW'
                                 ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
                                 : req.action === 'EDIT'
                                 ? 'bg-amber-950 text-amber-300 border border-amber-500/40'
                                 : 'bg-red-950 text-red-300 border border-red-500/40'
                             }`}
                           >
-                            ACTION: {req.action}
+                            ACTION: {req.action === 'HIDE' ? 'HIDE FROM USERS' : req.action === 'SHOW' ? 'SHOW TO USERS' : req.action}
                           </span>
                           <span className="font-serif font-bold text-base text-stone-100">
                             {req.category.name}
@@ -934,14 +934,14 @@ export default function SuperAdminTemplesPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                              req.action === 'CREATE'
+                              req.action === 'CREATE' || req.action === 'SHOW'
                                 ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
                                 : req.action === 'EDIT'
                                 ? 'bg-amber-950 text-amber-300 border border-amber-500/40'
                                 : 'bg-red-950 text-red-300 border border-red-500/40'
                             }`}
                           >
-                            ACTION: {req.action}
+                            ACTION: {req.action === 'HIDE' ? 'HIDE FROM USERS' : req.action === 'SHOW' ? 'SHOW TO USERS' : req.action}
                           </span>
                           <span className="font-serif font-bold text-base text-stone-100">
                             {req.campaign.title}

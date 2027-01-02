@@ -92,9 +92,10 @@ export interface DevoteeMedalProgress {
 }
 
 export function calculateDevoteeMedals(donations: any[]): DevoteeMedalProgress {
-  const successfulDonations = donations.filter(
-    (d) => d.status === 'SUCCESS' || d.status === 'COMPLETED' || !d.status
-  );
+  const successfulDonations = (donations || []).filter((d) => {
+    const status = String(d?.status || '').toUpperCase();
+    return status === 'SUCCESS' || status === 'PAID' || status === 'VERIFIED' || status === 'COMPLETED';
+  });
 
   const lifetimeSuccessfulTotal = successfulDonations.reduce(
     (acc, d) => acc + (d.amount || 0),

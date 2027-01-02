@@ -17,7 +17,8 @@ import {
   LogOut,
 } from 'lucide-react';
 import { MOCK_USERS, MOCK_DONATIONS } from '@/lib/mock-data';
-import { calculateDevoteeMedals } from '@/lib/medals';
+import { calculateDevoteeMedals, DevoteeMedalProgress } from '@/lib/medals';
+import { donationsService } from '@/lib/supabase-service';
 import { UserRoleType } from '@/lib/types';
 import { useLanguage } from '@/lib/language-context';
 import { useAuth } from '@/lib/auth-context';
@@ -43,7 +44,29 @@ export default function Navbar() {
   const isTempleAdmin = isTempleAdminUser(user?.role, user?.mobile, user?.email);
   const isFinanceAdmin = isFinanceAdminUser(user?.role, user?.mobile, user?.email);
 
-  const medalProgress = calculateDevoteeMedals(MOCK_DONATIONS);
+  const [medalProgress, setMedalProgress] = useState<DevoteeMedalProgress>(() =>
+    calculateDevoteeMedals([])
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id || user.isGuest) {
+      setMedalProgress(calculateDevoteeMedals([]));
+      return;
+    }
+    donationsService
+      .getDevoteeDonations(user.id)
+      .then((dons) => {
+        if (!active) return;
+        setMedalProgress(calculateDevoteeMedals(dons || []));
+      })
+      .catch(() => {
+        if (active) setMedalProgress(calculateDevoteeMedals([]));
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?.isGuest]);
 
   useEffect(() => {
     if (document.documentElement.classList.contains('dark')) {

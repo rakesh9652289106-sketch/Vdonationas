@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { MOCK_TEMPLES } from '@/lib/mock-data';
 import InteractiveTempleMap3D from '@/components/3d/InteractiveTempleMap3D';
 import { useLanguage } from '@/lib/language-context';
+import { useConfirmAlert } from '@/lib/confirm-alert-context';
 import {
   ShieldCheck,
   Building2,
@@ -28,15 +29,57 @@ export default function SuperAdminDashboardPage() {
   const { isVisible: leaderboardVisible, setVisibility: setLeaderboardVisible } = useLeaderboardVisibility();
   const { isVisible: devaAIVisible, setVisibility: setDevaAIVisible } = useDevaAIVisibility();
   const { t } = useLanguage();
+  const { confirmAction, showAlert } = useConfirmAlert();
   const [temples, setTemples] = useState(MOCK_TEMPLES);
+
+  const handleToggleFeature = async (
+    label: string,
+    isCurrentlyVisible: boolean,
+    setVisibility: (visible: boolean) => void
+  ) => {
+    if (!isCurrentlyVisible) {
+      setVisibility(true);
+      showAlert({
+        type: 'success',
+        title: `${label} Enabled`,
+        message: `${label} is now visible to all devotees.`,
+      });
+      return;
+    }
+
+    // Step 1: First intimation
+    const firstConfirm = await confirmAction({
+      title: `Hide ${label} from Devotees?`,
+      message: `You are about to hide "${label}" across the platform for all devotees. Please confirm if you want to proceed to the final confirmation.`,
+      confirmText: 'Continue to Confirm',
+      variant: 'warning',
+    });
+    if (!firstConfirm) return;
+
+    // Step 2: Second final confirmation
+    const secondConfirm = await confirmAction({
+      title: `Final Confirmation: Hide ${label}?`,
+      message: `Are you completely sure? Clicking confirm now will immediately hide "${label}" from all users until you enable it again.`,
+      confirmText: `Confirm & Hide ${label}`,
+      variant: 'danger',
+    });
+    if (!secondConfirm) return;
+
+    setVisibility(false);
+    showAlert({
+      type: 'warning',
+      title: `${label} Hidden`,
+      message: `"${label}" is now hidden from devotees. Click the toggle anytime to show it again.`,
+    });
+  };
   const [metrics, setMetrics] = useState({
-    totalCollection: 1245000,
-    totalDonationsCount: 142,
-    totalInitiatives: 4,
-    totalDevotees: 108,
-    activeAutoPayCount: 24,
+    totalCollection: 0,
+    totalDonationsCount: 0,
+    totalInitiatives: 0,
+    totalDevotees: 0,
+    activeAutoPayCount: 0,
   });
-  const [auditLogsCount, setAuditLogsCount] = useState(12);
+  const [auditLogsCount, setAuditLogsCount] = useState(0);
 
   React.useEffect(() => {
     async function loadData() {
@@ -80,7 +123,7 @@ export default function SuperAdminDashboardPage() {
 
         <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 w-full lg:w-auto relative z-10">
           <button
-            onClick={() => setGopuramVisible(!gopuramVisible)}
+            onClick={() => handleToggleFeature('3D Explorer', gopuramVisible, setGopuramVisible)}
             className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md ${
               gopuramVisible
                 ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300 hover:bg-emerald-500/30'
@@ -93,7 +136,7 @@ export default function SuperAdminDashboardPage() {
           </button>
 
           <button
-            onClick={() => setLeaderboardVisible(!leaderboardVisible)}
+            onClick={() => handleToggleFeature('Leaderboard', leaderboardVisible, setLeaderboardVisible)}
             className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md ${
               leaderboardVisible
                 ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300 hover:bg-emerald-500/30'
@@ -106,7 +149,7 @@ export default function SuperAdminDashboardPage() {
           </button>
 
           <button
-            onClick={() => setDevaAIVisible(!devaAIVisible)}
+            onClick={() => handleToggleFeature('Ask DevaAI', devaAIVisible, setDevaAIVisible)}
             className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md ${
               devaAIVisible
                 ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300 hover:bg-emerald-500/30'

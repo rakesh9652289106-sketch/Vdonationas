@@ -20,11 +20,15 @@ import {
 } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
 import { templeService } from '@/lib/supabase-service';
+import { supabase } from '@/lib/supabase';
+import { getActiveCampaigns } from '@/lib/temple-governance-store';
+import { Campaign } from '@/lib/types';
 
 export default function TempleAdminDashboardPage() {
   const { t } = useLanguage();
   const { confirmAction, showAlert } = useConfirmAlert();
   const [temple, setTemple] = useState({
+    id: '',
     name: 'Sri Vasavi Kanyaka Parameswari Matha',
     code: 'TPL-VASAVI-001',
     city: 'Penugonda',
@@ -32,16 +36,32 @@ export default function TempleAdminDashboardPage() {
     verificationStatus: 'VERIFIED',
   });
   const [autoScaleSlots, setAutoScaleSlots] = useState(false);
+  const [chartPeriod, setChartPeriod] = useState<'WEEKLY' | 'MONTHLY' | 'YEARLY'>('WEEKLY');
+  const [activeCampaigns, setActiveCampaigns] = useState<Campaign[]>([]);
+  const [templeDonations, setTempleDonations] = useState<{ amount: number; created_at: string; user_id?: string | null; donor_email?: string | null }[]>([]);
+
+  useEffect(() => {
+    const syncCampaigns = () => {
+      const list = getActiveCampaigns().filter((c) => c.status === 'ACTIVE');
+      setActiveCampaigns(list);
+    };
+    syncCampaigns();
+    window.addEventListener('campaigns_updated', syncCampaigns);
+    return () => {
+      window.removeEventListener('campaigns_updated', syncCampaigns);
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const storedName = localStorage.getItem('vdonations_temple_name');
       const storedCode = localStorage.getItem('vdonations_temple_code');
-      const storedTempleId = localStorage.getItem('vdonations_temple_id');
+      const storedTempleId = localStorage.getItem('vdonations_temple_id') || 'a0000000-0000-0000-0000-000000000001';
 
-      if (storedName || storedCode) {
+      if (storedName || storedCode || storedTempleId) {
         setTemple((prev) => ({
           ...prev,
+          id: storedTempleId,
           name: storedName || prev.name,
           code: storedCode || prev.code,
         }));
@@ -51,6 +71,7 @@ export default function TempleAdminDashboardPage() {
         templeService.getTempleById(storedTempleId).then((data) => {
           if (data) {
             setTemple({
+              id: data.id,
               name: data.name,
               code: data.code,
               city: `${data.city}, ${data.state}`,
@@ -59,6 +80,27 @@ export default function TempleAdminDashboardPage() {
             });
           }
         });
+
+        // Strictly load ONLY verified donations for THIS specific temple
+        supabase
+          .from('donations')
+          .select('amount, created_at, user_id, donor_email, status')
+          .eq('temple_id', storedTempleId)
+          .in('status', ['SUCCESS', 'PAID', 'VERIFIED'])
+          .then(({ data, error }) => {
+            if (!error && Array.isArray(data)) {
+              setTempleDonations(
+                data.map((d: any) => ({
+                  amount: Number(d.amount || 0),
+                  created_at: d.created_at,
+                  user_id: d.user_id,
+                  donor_email: d.donor_email,
+                }))
+              );
+            } else {
+              setTempleDonations([]);
+            }
+          });
       }
     }
   }, []);
@@ -88,15 +130,82 @@ export default function TempleAdminDashboardPage() {
     });
   };
 
-  const salesData = [
-    { day: 'Mon', total: 12000 },
-    { day: 'Tue', total: 18500 },
-    { day: 'Wed', total: 14200 },
-    { day: 'Thu', total: 22000 },
-    { day: 'Fri', total: 29000 },
-    { day: 'Sat', total: 45000 },
-    { day: 'Sun', total: 58000 },
-  ];
+  // Compute strictly REAL collections for THIS temple (zero if none donated!)
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+
+  const todayTotal = templeDonations
+    .filter((d) => new Date(d.created_at).getTime() >= startOfToday)
+    .reduce((sum, d) => sum + d.amount, 0);
+
+  const monthDonations = templeDonations.filter((d) => {
+    const dt = new Date(d.created_at);
+    return dt.getMonth() === currentMonth && dt.getFullYear() === currentYear;
+  });
+  const monthTotal = monthDonations.reduce((sum, d) => sum + d.amount, 0);
+  const monthDevoteeCount = new Set(
+    monthDonations.map((d) => d.user_id || d.donor_email).filter(Boolean)
+  ).size;
+
+  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const weeklyTotals = [0, 0, 0, 0, 0, 0, 0];
+  const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const jsDay = weekStart.getDay();
+  const diffToMonday = jsDay === 0 ? 6 : jsDay - 1;
+  weekStart.setDate(weekStart.getDate() - diffToMonday);
+  templeDonations.forEach((d) => {
+    const dt = new Date(d.created_at);
+    if (dt.getTime() >= weekStart.getTime()) {
+      const idx = dt.getDay() === 0 ? 6 : dt.getDay() - 1;
+      weeklyTotals[idx] += d.amount;
+    }
+  });
+  const weeklyData = dayNames.map((label, idx) => ({ label, total: weeklyTotals[idx] }));
+
+  const monthlyTotals = [0, 0, 0, 0];
+  monthDonations.forEach((d) => {
+    const dayOfMonth = new Date(d.created_at).getDate();
+    const wkIdx = Math.min(3, Math.floor((dayOfMonth - 1) / 7));
+    monthlyTotals[wkIdx] += d.amount;
+  });
+  const monthlyData = ['Week 1', 'Week 2', 'Week 3', 'Week 4'].map((label, idx) => ({
+    label,
+    total: monthlyTotals[idx],
+  }));
+
+  const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const yearlyTotals = new Array(12).fill(0);
+  templeDonations.forEach((d) => {
+    const dt = new Date(d.created_at);
+    if (dt.getFullYear() === currentYear) {
+      yearlyTotals[dt.getMonth()] += d.amount;
+    }
+  });
+  const yearlyData = monthLabels.map((label, idx) => ({ label, total: yearlyTotals[idx] }));
+
+  const salesData =
+    chartPeriod === 'WEEKLY'
+      ? weeklyData
+      : chartPeriod === 'MONTHLY'
+      ? monthlyData
+      : yearlyData;
+
+  const periodTotal = salesData.reduce((sum, item) => sum + item.total, 0);
+  const periodTitle =
+    chartPeriod === 'WEEKLY'
+      ? 'Weekly Seva Collection Overview'
+      : chartPeriod === 'MONTHLY'
+      ? 'Monthly Seva Collection Overview'
+      : 'Yearly Seva Collection Overview';
+
+  const campaignSummaryLabel =
+    activeCampaigns.length === 0
+      ? 'No active campaigns'
+      : activeCampaigns.length === 1
+      ? activeCampaigns[0].title
+      : activeCampaigns.slice(0, 2).map((c) => c.title).join(' & ');
 
   return (
     <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-3 sm:py-8 space-y-4 sm:space-y-8 font-sans">
@@ -173,9 +282,11 @@ export default function TempleAdminDashboardPage() {
             <Flame className="w-3.5 h-3.5 text-devotional-saffron shrink-0" /> Today's Collections
           </p>
           <p className="text-lg sm:text-2xl font-bold font-serif text-devotional-maroon dark:text-amber-400">
-            ₹58,400
+            ₹{todayTotal.toLocaleString('en-IN')}
           </p>
-          <p className="text-[10px] text-emerald-600 font-semibold truncate">+18% vs yesterday</p>
+          <p className="text-[10px] text-emerald-600 font-semibold truncate">
+            {todayTotal > 0 ? 'Verified offerings today' : 'No offerings yet today'}
+          </p>
         </div>
 
         <div className="bg-white dark:bg-stone-900 p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-devotional-gold/40 shadow-xl hover:-translate-y-1.5 hover:shadow-2xl transition-all duration-300 transform hover:border-amber-400 hover:ring-2 hover:ring-amber-300/40 space-y-1.5 sm:space-y-2">
@@ -183,9 +294,11 @@ export default function TempleAdminDashboardPage() {
             <TrendingUp className="w-3.5 h-3.5 text-amber-500 shrink-0" /> This Month Total
           </p>
           <p className="text-lg sm:text-2xl font-bold font-serif text-stone-900 dark:text-stone-100 truncate">
-            ₹14,25,000
+            ₹{monthTotal.toLocaleString('en-IN')}
           </p>
-          <p className="text-[10px] text-amber-700 font-semibold truncate">1,420 Devotees</p>
+          <p className="text-[10px] text-amber-700 font-semibold truncate">
+            {monthDevoteeCount} {monthDevoteeCount === 1 ? 'Devotee' : 'Devotees'}
+          </p>
         </div>
 
         <div className="bg-white dark:bg-stone-900 p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-devotional-gold/40 shadow-xl hover:-translate-y-1.5 hover:shadow-2xl transition-all duration-300 transform hover:border-amber-400 hover:ring-2 hover:ring-amber-300/40 space-y-1.5 sm:space-y-2">
@@ -203,25 +316,57 @@ export default function TempleAdminDashboardPage() {
             <Sparkles className="w-3.5 h-3.5 text-devotional-saffron shrink-0" /> Campaigns
           </p>
           <p className="text-lg sm:text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
-            2 Active
+            {activeCampaigns.length} Active
           </p>
-          <p className="text-[10px] text-stone-500 truncate">Annadanam & Gopuram</p>
+          <p className="text-[10px] text-stone-500 truncate" title={campaignSummaryLabel}>
+            {campaignSummaryLabel}
+          </p>
         </div>
       </div>
 
       {/* RECHART COLLECTIONS */}
       <div className="bg-white dark:bg-stone-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xl space-y-3 sm:space-y-4 hover:border-amber-400 transition-all">
-        <h3 className="font-serif font-bold text-base sm:text-lg text-devotional-maroon dark:text-amber-400 flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-devotional-saffron" /> Daily Seva Collection Overview
-        </h3>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="font-serif font-bold text-base sm:text-lg text-devotional-maroon dark:text-amber-400 flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-devotional-saffron" /> {periodTitle}
+            </h3>
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              Total ({chartPeriod.toLowerCase()}):{' '}
+              <span className="font-bold text-stone-800 dark:text-amber-300">
+                ₹{periodTotal.toLocaleString('en-IN')}
+              </span>
+            </p>
+          </div>
+
+          <div className="inline-flex rounded-xl bg-stone-100 dark:bg-stone-800 p-1 border border-stone-200 dark:border-stone-700 self-start sm:self-auto">
+            {(['WEEKLY', 'MONTHLY', 'YEARLY'] as const).map((period) => (
+              <button
+                key={period}
+                type="button"
+                onClick={() => setChartPeriod(period)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  chartPeriod === period
+                    ? 'bg-gradient-to-r from-devotional-maroon to-amber-700 text-amber-200 shadow-sm'
+                    : 'text-stone-600 dark:text-stone-300 hover:text-devotional-maroon dark:hover:text-amber-300'
+                }`}
+              >
+                {period === 'WEEKLY' ? 'Weekly' : period === 'MONTHLY' ? 'Monthly' : 'Yearly'}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="h-52 sm:h-64">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={salesData}>
-              <XAxis dataKey="day" stroke="#A8A29E" fontSize={11} />
+              <XAxis dataKey="label" stroke="#A8A29E" fontSize={11} />
               <YAxis stroke="#A8A29E" fontSize={11} />
               <Tooltip
+                cursor={{ fill: 'rgba(212, 175, 55, 0.12)', radius: 8 }}
                 formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Collection']}
                 contentStyle={{ backgroundColor: '#1C1917', borderColor: '#D4AF37', color: '#FFF', borderRadius: '12px' }}
+                labelStyle={{ color: '#FEF3C7', fontWeight: 700 }}
+                itemStyle={{ color: '#FCD34D' }}
               />
               <Bar dataKey="total" fill="#E06D29" radius={[8, 8, 0, 0]} />
             </BarChart>

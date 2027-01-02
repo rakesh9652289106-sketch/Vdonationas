@@ -51,7 +51,7 @@ export interface CategoryChangeRequest {
   id: string;
   templeId: string;
   templeName: string;
-  action: 'CREATE' | 'EDIT' | 'DELETE';
+  action: 'CREATE' | 'EDIT' | 'DELETE' | 'HIDE' | 'SHOW';
   category: DonationCategory;
   originalCategory?: DonationCategory;
   status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
@@ -67,7 +67,7 @@ export interface CampaignChangeRequest {
   id: string;
   templeId: string;
   templeName: string;
-  action: 'CREATE' | 'EDIT' | 'DELETE';
+  action: 'CREATE' | 'EDIT' | 'DELETE' | 'HIDE' | 'SHOW';
   campaign: Campaign;
   originalCampaign?: Campaign;
   status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
@@ -88,6 +88,7 @@ const PROFILE_REQUESTS_KEY = 'vasavi_temple_profile_requests';
 
 const CATEGORIES_ACTIVE_KEY = 'vasavi_active_donation_categories';
 const CATEGORY_REQUESTS_KEY = 'vasavi_category_requests';
+const TEMPLE_SEVA_VISIBILITY_KEY = 'vasavi_temple_seva_visibility_map';
 
 const CAMPAIGNS_ACTIVE_KEY = 'vasavi_active_campaigns';
 const CAMPAIGN_REQUESTS_KEY = 'vasavi_campaign_requests';
@@ -354,21 +355,81 @@ export function saveCategoryChangeRequests(requests: CategoryChangeRequest[]): v
   }
 }
 
+export function getTempleSevaVisibility(templeId: string): Record<string, boolean> {
+  if (typeof window === 'undefined' || !templeId) return {};
+  try {
+    const raw = localStorage.getItem(TEMPLE_SEVA_VISIBILITY_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed[templeId] === 'object' ? parsed[templeId] : {};
+  } catch {
+    return {};
+  }
+}
+
+export function setTempleSevaVisibility(
+  templeId: string,
+  sevaId: string,
+  visible: boolean
+): void {
+  if (typeof window === 'undefined' || !templeId || !sevaId) return;
+  try {
+    const raw = localStorage.getItem(TEMPLE_SEVA_VISIBILITY_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    const currentTempleMap =
+      parsed && typeof parsed[templeId] === 'object' ? parsed[templeId] : {};
+    const next = {
+      ...parsed,
+      [templeId]: {
+        ...currentTempleMap,
+        [sevaId]: visible,
+      },
+    };
+    localStorage.setItem(TEMPLE_SEVA_VISIBILITY_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event('temple_seva_visibility_updated'));
+  } catch (err) {
+    console.error('Failed to save temple seva visibility', err);
+  }
+}
+
+export function getCustomApprovedCategoriesForTemple(templeId: string): DonationCategory[] {
+  if (typeof window === 'undefined' || !templeId) return [];
+  try {
+    const data = localStorage.getItem(CATEGORIES_ACTIVE_KEY);
+    if (!data) return [];
+    const parsed = JSON.parse(data);
+    if (!Array.isArray(parsed)) return [];
+    const mockIds = new Set(MOCK_CATEGORIES.map((m) => m.id));
+    return parsed.filter(
+      (c: DonationCategory) =>
+        c &&
+        c.templeId === templeId &&
+        c.isActive !== false &&
+        !mockIds.has(c.id)
+    );
+  } catch {
+    return [];
+  }
+}
+
 export function submitCategoryChangeRequest(
-  action: 'CREATE' | 'EDIT' | 'DELETE',
+  action: 'CREATE' | 'EDIT' | 'DELETE' | 'HIDE' | 'SHOW',
   categoryData: DonationCategory,
-  requestedBy: string = 'Srinivasa Rao (Penugonda Admin)',
+  requestedBy: string = 'Temple Admin',
   originalData?: DonationCategory,
   notes?: string
 ): CategoryChangeRequest {
-  const profile = getActiveTempleProfile(categoryData.templeId);
+  const targetTempleId = categoryData.templeId || 'tpl-vasavi-01';
+  const profile = getActiveTempleProfile(targetTempleId);
+  const storedTempleName =
+    typeof window !== 'undefined' ? localStorage.getItem('vdonations_temple_name') : null;
 
   const newRequest: CategoryChangeRequest = {
     id: `ccr-${Date.now()}`,
-    templeId: categoryData.templeId || 'tpl-vasavi-01',
-    templeName: profile.name,
+    templeId: targetTempleId,
+    templeName: storedTempleName || profile.name,
     action,
-    category: categoryData,
+    category: { ...categoryData, templeId: targetTempleId },
     originalCategory: originalData,
     status: 'PENDING_APPROVAL',
     requestedBy,
@@ -395,17 +456,22 @@ export function approveCategoryChangeRequest(requestId: string, approvedBy: stri
   const currentCategories = getActiveCategories();
   let updatedCategories: DonationCategory[] = [];
 
-  if (target.action === 'CREATE') {
+  if (target.action === 'HIDE') {
+    setTempleSevaVisibility(target.templeId, target.category.id, false);
+  } else if (target.action === 'SHOW') {
+    setTempleSevaVisibility(target.templeId, target.category.id, true);
+  } else if (target.action === 'CREATE') {
     updatedCategories = [...currentCategories, { ...target.category, isActive: true }];
+    saveActiveCategories(updatedCategories);
   } else if (target.action === 'EDIT') {
     updatedCategories = currentCategories.map((c) =>
       c.id === target.category.id ? { ...target.category, isActive: true } : c
     );
+    saveActiveCategories(updatedCategories);
   } else if (target.action === 'DELETE') {
     updatedCategories = currentCategories.filter((c) => c.id !== target.category.id);
+    saveActiveCategories(updatedCategories);
   }
-
-  saveActiveCategories(updatedCategories);
 
   const updatedReqs = existing.map((r) =>
     r.id === requestId
@@ -425,7 +491,16 @@ export function approveCategoryChangeRequest(requestId: string, approvedBy: stri
   );
   saveCategoryChangeRequests(updatedReqs);
 
-  const actionVerb = target.action === 'CREATE' ? 'addition' : target.action === 'EDIT' ? 'modification' : 'deletion';
+  const actionVerb =
+    target.action === 'CREATE'
+      ? 'addition'
+      : target.action === 'EDIT'
+      ? 'modification'
+      : target.action === 'HIDE'
+      ? 'hiding'
+      : target.action === 'SHOW'
+      ? 'showing'
+      : 'deletion';
   dispatchTempleAdminNotification({
     type: 'CATEGORY_APPROVAL',
     title: `✓ Super Admin Approved Category ${target.action}: ${target.category.name}`,
@@ -465,7 +540,16 @@ export function rejectCategoryChangeRequest(
   );
   saveCategoryChangeRequests(updatedReqs);
 
-  const actionVerb = target.action === 'CREATE' ? 'creation' : target.action === 'EDIT' ? 'edit' : 'deletion';
+  const actionVerb =
+    target.action === 'CREATE'
+      ? 'creation'
+      : target.action === 'EDIT'
+      ? 'edit'
+      : target.action === 'HIDE'
+      ? 'hide'
+      : target.action === 'SHOW'
+      ? 'show'
+      : 'deletion';
   dispatchTempleAdminNotification({
     type: 'CATEGORY_REJECTION',
     title: `⚠️ Super Admin Rejected Category ${target.action}: ${target.category.name}`,

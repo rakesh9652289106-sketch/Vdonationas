@@ -120,6 +120,42 @@ export default function AuthCallbackPage() {
         }
 
         const devoteeEmail = user.email || profile?.email || '';
+
+        // 1b. If user came from New Sankalpam (registration) and this email is ALREADY registered,
+        // DO NOT auto-login — sign out and direct them to the Login page!
+        let cameFromNewSankalpam = false;
+        try {
+          const pendingRaw = localStorage.getItem('vdonations_pending_sankalpam');
+          if (pendingRaw) {
+            const parsedPending = JSON.parse(pendingRaw);
+            cameFromNewSankalpam = parsedPending?.authProvider === 'sankalpam_google_pending';
+          }
+        } catch {}
+
+        const isExistingRegisteredAccount = Boolean(
+          profile &&
+            (profile.sankalpam_completed === true ||
+              (profile.gotram && profile.gotram !== 'General Devotee') ||
+              (profile.mobile && profile.mobile.trim() !== '') ||
+              ['SUPER_ADMIN', 'TEMPLE_ADMIN', 'FINANCE_ADMIN'].includes(
+                (profile.role || '').toUpperCase()
+              ))
+        );
+
+        if (cameFromNewSankalpam && isExistingRegisteredAccount) {
+          try {
+            localStorage.removeItem('vdonations_pending_sankalpam');
+            await supabase.auth.signOut();
+          } catch {}
+          if (isMounted) {
+            setIsVerified(false);
+            setErrorMessage(
+              `Already registered account: "${devoteeEmail}" is already registered in Sri Vasavi Matha Sanctuary. Please go to the Devotee Sign In page to log in.`
+            );
+          }
+          return;
+        }
+
         const rawDevoteeMobile = profile?.mobile || user.user_metadata?.mobile || '';
         const rawRole = (profile?.role || '').toUpperCase();
         const isSuper = isSuperAdminUser(rawDevoteeMobile, devoteeEmail);
@@ -421,7 +457,9 @@ export default function AuthCallbackPage() {
           
           <h2 className="text-xl font-serif font-bold text-[#ffe89e]">
             {errorMessage
-              ? 'Devotee Verification Notice'
+              ? errorMessage.toLowerCase().includes('already registered')
+                ? 'Already Registered Account'
+                : 'Devotee Verification Notice'
               : isVerified
               ? 'Verification Successful'
               : 'Connecting to Sacred Portal'}

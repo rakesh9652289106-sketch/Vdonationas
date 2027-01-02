@@ -179,36 +179,28 @@ export default function DevoteePoojaBookingsPage() {
     return () => window.removeEventListener('pooja_catalog_updated', loadCatalog);
   }, []);
 
-  // Load existing bookings from localStorage
+  // Load existing real bookings from localStorage (starts at 0 for new devotees — never seeds fake Radha Krishna booking)
   useEffect(() => {
     try {
       const saved = localStorage.getItem('vasavi_devotee_pooja_bookings');
       if (saved) {
-        setMyBookings(JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const realBookings = parsed.filter(
+            (b: any) => b?.id !== 'bk-01' && b?.email?.toLowerCase() !== 'devotee@gmail.com'
+          );
+          setMyBookings(realBookings);
+          if (realBookings.length !== parsed.length) {
+            localStorage.setItem('vasavi_devotee_pooja_bookings', JSON.stringify(realBookings));
+          }
+        } else {
+          setMyBookings([]);
+        }
       } else {
-        const defaultBooking: BookedPooja = {
-          id: 'bk-01',
-          bookingRef: 'POOJA-2026-88192',
-          poojaTitle: 'Sahasranama Kumkumarchana',
-          date: '2026-09-12',
-          slot: '10:30 AM',
-          devoteeName: 'Radha Krishna',
-          gotra: 'Kaundinya',
-          nakshatra: 'Rohini',
-          purpose: 'Family Health & Prosperity',
-          mobile: '9123456789',
-          email: 'devotee@gmail.com',
-          mode: 'IN_PERSON',
-          amount: 1001,
-          status: 'CONFIRMED',
-          reminderScheduledDate: '2026-09-11 (1 day prior at 09:00 AM)',
-          bookedAt: '2026-09-01 11:30 AM',
-        };
-        setMyBookings([defaultBooking]);
-        localStorage.setItem('vasavi_devotee_pooja_bookings', JSON.stringify([defaultBooking]));
+        setMyBookings([]);
       }
     } catch {
-      // Fallback
+      setMyBookings([]);
     }
   }, []);
 

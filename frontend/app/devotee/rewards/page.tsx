@@ -33,30 +33,46 @@ export default function DevoteeRewardsPage() {
   const devoteeDisplayName = user?.fullName || (typeof window !== 'undefined' ? localStorage.getItem('vdonations_devotee_name') || 'Sri Vasavi Devotee' : 'Sri Vasavi Devotee');
   const devoteeGotram = user?.gotram || (typeof window !== 'undefined' ? localStorage.getItem('vdonations_selected_gotram') || '' : '');
   const [copied, setCopied] = useState(false);
-  const [totalDonated, setTotalDonated] = useState(35000);
-  const [donationsCount, setDonationsCount] = useState(12);
+  const [totalDonated, setTotalDonated] = useState(0);
+  const [donationsCount, setDonationsCount] = useState(0);
+  const [hasActiveAutopay, setHasActiveAutopay] = useState(false);
 
   React.useEffect(() => {
-    if (!user?.id) return;
-    devoteeService.getProfile(user.id).then((prof) => {
-      if (prof?.total_donated) {
-        setTotalDonated(Number(prof.total_donated));
-      }
-    });
+    let active = true;
+    if (!user?.id || user.isGuest) {
+      setTotalDonated(0);
+      setDonationsCount(0);
+      setHasActiveAutopay(false);
+      return;
+    }
 
-    donationsService.getDevoteeDonations(user.id).then((dons) => {
-      if (dons && dons.length > 0) {
-        setDonationsCount(dons.length);
-        const sum = dons.reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
+    donationsService
+      .getDevoteeDonations(user.id)
+      .then((dons) => {
+        if (!active) return;
+        const verified = (dons || []).filter((d: any) =>
+          ['SUCCESS', 'PAID', 'VERIFIED'].includes(String(d.status || '').toUpperCase())
+        );
+        setDonationsCount(verified.length);
+        const sum = verified.reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
         setTotalDonated(sum);
-      }
-    });
+      })
+      .catch(() => {
+        if (active) {
+          setDonationsCount(0);
+          setTotalDonated(0);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, [user]);
 
-  // Devotee Reward Metrics computed dynamically
-  let currentTier = 'Silver Seva Patron';
-  let nextTier = 'Gold Seva Patron';
-  let nextTierTarget = 10000;
+  // Devotee Reward Metrics computed strictly from real verified donations
+  let currentTier: string | null = null;
+  let nextTier = 'Bronze Seva Patron';
+  let nextTierTarget = 100;
 
   if (totalDonated >= 100000) {
     currentTier = 'Mahadana Patron';
@@ -70,49 +86,55 @@ export default function DevoteeRewardsPage() {
     currentTier = 'Gold Seva Patron';
     nextTier = 'Diamond Seva Patron';
     nextTierTarget = 50000;
+  } else if (totalDonated >= 1000) {
+    currentTier = 'Silver Seva Patron';
+    nextTier = 'Gold Seva Patron';
+    nextTierTarget = 10000;
+  } else if (totalDonated >= 100) {
+    currentTier = 'Bronze Seva Patron';
+    nextTier = 'Silver Seva Patron';
+    nextTierTarget = 1000;
   }
 
-  const progressPercent = Math.min(100, Math.round((totalDonated / nextTierTarget) * 100));
+  const progressPercent =
+    totalDonated <= 0 ? 0 : Math.min(100, Math.round((totalDonated / nextTierTarget) * 100));
   const remaining = Math.max(nextTierTarget - totalDonated, 0);
 
   const badges: Badge[] = [
     {
       id: 'first_seva',
       title: 'First Seva',
-      description: 'Offered your very first digital seva at Sri Vasavi Matha',
+      description: 'Offered your very first verified digital seva at Sri Vasavi Matha',
       icon: '🌟',
-      unlocked: true,
-      date: '12 Jan 2026',
+      unlocked: donationsCount >= 1,
     },
     {
       id: 'annadanam_108',
       title: '108 Annadanam',
-      description: 'Sponsored over 108 sacred Annadanam meals for devotees',
+      description: 'Sponsored over ₹10,000 in sacred Annadanam offerings for devotees',
       icon: '🪔',
-      unlocked: true,
-      date: '04 Mar 2026',
+      unlocked: totalDonated >= 10000,
     },
     {
       id: 'autopay_sustainer',
       title: 'AutoPay Sustainer',
-      description: 'Maintained continuous monthly Nitya Seva AutoPay for 6+ months',
+      description: 'Maintained continuous monthly Nitya Seva AutoPay',
       icon: '🔄',
-      unlocked: true,
-      date: '15 Aug 2026',
+      unlocked: hasActiveAutopay,
     },
     {
       id: 'matha_pilgrim',
       title: 'Matha Pilgrim',
-      description: 'Supported and visited 5 or more registered Vasavi Matha shrines',
+      description: 'Supported registered Vasavi Matha shrines totaling ₹25,000+',
       icon: '🛕',
-      unlocked: false,
+      unlocked: totalDonated >= 25000,
     },
     {
       id: 'mahadana_patron',
       title: 'Mahadana Patron',
       description: 'Conferred for contributing over ₹1,00,000 to temple sanctum',
       icon: '👑',
-      unlocked: false,
+      unlocked: totalDonated >= 100000,
     },
   ];
 
